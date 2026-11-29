@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Logister — Планировщик маршрутов</title>
+  <title>Logister</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * {
@@ -18,14 +18,10 @@
       --bg-navy: #022058;
       --island-black: #050505;
       --active-gold: #8c7026;
-      --active-gold-light: #a68632;
+      --active-gold-top: #9d7e2e;
       --project-red: #b5190c;
       --project-red-glow: rgba(181, 25, 12, 0.45);
-      --card-white: #ffffff;
-      --card-header-gray: #e2e3e5;
       --selected-blue: #1668dc;
-      --text-dark: #14171f;
-      --text-muted: #6b7280;
     }
 
     html, body {
@@ -46,7 +42,7 @@
       align-items: center;
       padding: 24px;
       z-index: 10;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
     .start-screen.hidden {
@@ -69,40 +65,23 @@
     .upload-pill-btn {
       background-color: var(--island-black);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: none;
       border-radius: 999px;
-      padding: 18px 44px;
+      padding: 18px 46px;
       font-size: 18px;
       font-weight: 400;
       cursor: pointer;
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-      transition: transform 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.18s ease, background-color 0.2s ease;
     }
 
     .upload-pill-btn:hover {
       transform: translateY(-2px);
       background-color: #111111;
-      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
     }
 
     .upload-pill-btn:active {
       transform: scale(0.97);
-    }
-
-    .demo-link {
-      margin-top: 18px;
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.55);
-      background: none;
-      border: none;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      transition: color 0.15s ease;
-    }
-
-    .demo-link:hover {
-      color: #ffffff;
     }
 
     .drag-overlay {
@@ -110,7 +89,7 @@
       inset: 16px;
       border: 2px dashed rgba(255, 255, 255, 0.55);
       border-radius: 28px;
-      background: rgba(2, 32, 88, 0.88);
+      background: rgba(2, 32, 88, 0.9);
       display: none;
       align-items: center;
       justify-content: center;
@@ -130,20 +109,11 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 36px 24px 140px;
+      padding: 36px 24px 160px;
     }
 
     .workspace.visible {
       display: flex;
-    }
-
-    .workspace-hint {
-      margin-top: 26vh;
-      font-size: 18px;
-      color: rgba(255, 255, 255, 0.65);
-      text-align: center;
-      max-width: 440px;
-      line-height: 1.45;
     }
 
     /* Сетка проектов и календарей */
@@ -152,7 +122,7 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: flex-start;
-      gap: 44px;
+      gap: 48px;
       width: 100%;
       max-width: 1180px;
       margin-top: 8px;
@@ -162,7 +132,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: 320px;
+      width: 324px;
+      position: relative;
       animation: fadeUp 0.25s ease forwards;
     }
 
@@ -197,53 +168,61 @@
       word-break: break-word;
     }
 
-    /* Белая карточка календаря */
-    .calendar-card {
+    /* Чёрная карточка календаря + отражение снизу */
+    .calendar-shell {
       width: 100%;
-      background-color: var(--card-white);
-      border-radius: 28px;
-      padding: 14px 14px 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-      color: var(--text-dark);
+      position: relative;
+      -webkit-box-reflect: below 4px linear-gradient(transparent 72%, rgba(5, 5, 5, 0.34));
     }
 
+    .calendar-shell::after {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: -16px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 75%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .calendar-card {
+      width: 100%;
+      background-color: var(--island-black);
+      border-radius: 28px;
+      padding: 14px 14px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      position: relative;
+    }
+
+    /* Золотистая капсула для месяца и лимита в стиле тумблера острова */
     .calendar-header-pill {
-      background-color: var(--card-header-gray);
-      border-radius: 18px;
-      padding: 12px 16px;
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
+      border-radius: 999px;
+      padding: 11px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 16px rgba(140, 112, 38, 0.35);
     }
 
     .cal-month-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      color: var(--text-dark);
+      color: #ffffff;
       text-transform: capitalize;
     }
 
     .cal-limit-badge {
       font-size: 13px;
       font-weight: 700;
-      color: #374151;
-      background: rgba(255, 255, 255, 0.72);
-      padding: 4px 10px;
-      border-radius: 999px;
+      color: #ffffff;
       white-space: nowrap;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .cal-limit-badge.done {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .cal-limit-badge.over {
-      background: #dbeafe;
-      color: #1e40af;
     }
 
     .weekdays-row {
@@ -252,13 +231,13 @@
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 6px;
+      color: rgba(255, 255, 255, 0.52);
+      margin-bottom: 8px;
       padding: 0 2px;
     }
 
     .weekdays-row span.weekend {
-      color: #c2410c;
+      color: rgba(255, 255, 255, 0.35);
     }
 
     .days-grid {
@@ -276,7 +255,7 @@
       border-radius: 50%;
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-dark);
+      color: #ffffff;
       border: none;
       background: transparent;
       cursor: pointer;
@@ -290,11 +269,11 @@
     }
 
     .day-cell.weekend:not(.selected) {
-      color: #9ca3af;
+      color: rgba(255, 255, 255, 0.5);
     }
 
     .day-cell:not(.empty):hover {
-      background-color: #f1f5f9;
+      background-color: rgba(255, 255, 255, 0.12);
     }
 
     .day-cell:not(.empty):active {
@@ -304,41 +283,53 @@
     .day-cell.selected {
       background-color: var(--selected-blue);
       color: #ffffff;
-      box-shadow: 0 4px 10px rgba(22, 104, 220, 0.38);
+      box-shadow: 0 4px 12px rgba(22, 104, 220, 0.55);
     }
 
     .day-cell.selected:hover {
-      background-color: #1256b8;
+      background-color: #1b74f0;
     }
 
     /* Мягкое предупреждение об интервале */
     .interval-notice {
       margin-top: 12px;
       padding: 8px 12px;
-      border-radius: 12px;
+      border-radius: 999px;
       font-size: 12px;
-      line-height: 1.35;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: #f8fafc;
-      color: #475569;
+      text-align: center;
+      background-color: rgba(255, 255, 255, 0.07);
+      color: rgba(255, 255, 255, 0.72);
     }
 
     .interval-notice.warn {
-      background-color: #fef3c7;
-      color: #92400e;
+      background-color: rgba(217, 119, 6, 0.25);
+      color: #fcd34d;
     }
 
-    /* Нижний плавающий остров */
+    /* Нижний плавающий остров с отражением */
     .bottom-island-wrapper {
       position: fixed;
-      bottom: 28px;
+      bottom: 34px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 40;
       width: max-content;
       max-width: calc(100vw - 24px);
+      -webkit-box-reflect: below 3px linear-gradient(transparent 42%, rgba(5, 5, 5, 0.42));
+    }
+
+    /* Мягкое отражение на синем фоне под островом */
+    .bottom-island-wrapper::after {
+      content: "";
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: -16px;
+      height: 18px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 78%);
+      pointer-events: none;
+      z-index: -1;
     }
 
     .bottom-island {
@@ -348,7 +339,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+      position: relative;
     }
 
     .island-btn {
@@ -356,14 +348,15 @@
       border: none;
       color: #ffffff;
       font-size: 15px;
-      padding: 12px 20px;
+      padding: 12px 22px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
-      max-width: 210px;
+      max-width: 215px;
       overflow: hidden;
       text-overflow: ellipsis;
+      position: relative;
     }
 
     .island-btn:hover {
@@ -374,10 +367,25 @@
       transform: scale(0.97);
     }
 
+    /* Активный тумблер в острове с золотистым градиентом и нижним отблеском */
     .island-btn.active-pill {
-      background: linear-gradient(180deg, #987a2b 0%, var(--active-gold) 100%);
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       color: #f8fafc;
-      box-shadow: 0 4px 14px rgba(140, 112, 38, 0.4);
+      box-shadow:
+        0 6px 16px rgba(140, 112, 38, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .island-btn.active-pill::after {
+      content: "";
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      bottom: -8px;
+      height: 8px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(166, 134, 50, 0.55) 0%, rgba(166, 134, 50, 0) 75%);
+      pointer-events: none;
     }
 
     .island-divider {
@@ -391,17 +399,16 @@
     /* Всплывающие списки над островом */
     .popover-menu {
       position: fixed;
-      bottom: 102px;
+      bottom: 112px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      width: 440px;
+      width: 420px;
       max-width: calc(100vw - 28px);
       max-height: 58vh;
-      background-color: #0b0d12;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 24px;
-      padding: 14px;
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.75);
+      background-color: var(--island-black);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.78);
       z-index: 45;
       display: none;
       flex-direction: column;
@@ -419,9 +426,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 8px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      margin-bottom: 10px;
+      padding: 2px 6px 10px;
+      margin-bottom: 8px;
     }
 
     .popover-title {
@@ -433,9 +439,9 @@
     .popover-search {
       width: 100%;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 9px 12px;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
       color: #ffffff;
       font-size: 14px;
       margin-bottom: 10px;
@@ -454,11 +460,12 @@
       padding-right: 2px;
     }
 
+    /* Элементы списка: сплошная капсула без рамок, активная — золотистая как в острове */
     .popover-item {
       background: rgba(255, 255, 255, 0.05);
-      border: 1px solid transparent;
-      border-radius: 14px;
-      padding: 11px 14px;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
       color: #ffffff;
       text-align: left;
       cursor: pointer;
@@ -466,7 +473,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      transition: background-color 0.14s ease, border-color 0.14s ease;
+      transition: background-color 0.14s ease, transform 0.1s ease;
     }
 
     .popover-item:hover {
@@ -474,34 +481,34 @@
     }
 
     .popover-item.selected {
-      background: rgba(140, 112, 38, 0.28);
-      border-color: var(--active-gold-light);
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
+      color: #f8fafc;
+      box-shadow: 0 4px 14px rgba(140, 112, 38, 0.45);
     }
 
     .item-main {
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.3;
     }
 
     .item-sub {
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.6);
       margin-top: 2px;
+    }
+
+    .popover-item.selected .item-sub {
+      color: rgba(255, 255, 255, 0.85);
     }
 
     .item-status {
       font-size: 12px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
       white-space: nowrap;
       flex-shrink: 0;
-    }
-
-    .item-status.complete {
-      background: rgba(34, 197, 94, 0.22);
-      color: #86efac;
     }
 
     /* Модальное окно «Посмотреть АП» */
@@ -522,15 +529,14 @@
     }
 
     .modal-card {
-      background: #0b1120;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--island-black);
       border-radius: 26px;
       width: 100%;
       max-width: 980px;
       max-height: 85vh;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75);
       overflow: hidden;
     }
 
@@ -566,7 +572,7 @@
     }
 
     .modal-btn.primary {
-      background: var(--active-gold);
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
     }
 
     .modal-btn:hover {
@@ -607,7 +613,7 @@
       font-weight: 700;
       position: sticky;
       top: 0;
-      background: #0b1120;
+      background: var(--island-black);
     }
 
     .dates-chips {
@@ -619,8 +625,8 @@
     .date-chip {
       background: var(--selected-blue);
       color: #fff;
-      border-radius: 6px;
-      padding: 2px 6px;
+      border-radius: 999px;
+      padding: 2px 8px;
       font-size: 11px;
       font-weight: 700;
     }
@@ -630,13 +636,12 @@
       position: fixed;
       top: 24px;
       right: 24px;
-      background: #050505;
+      background: var(--island-black);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.15);
       padding: 12px 20px;
       border-radius: 999px;
       font-size: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       z-index: 90;
       opacity: 0;
       transform: translateY(-12px);
@@ -686,24 +691,20 @@
   <section class="start-screen" id="startScreen">
     <div class="brand-title">Logister</div>
     <button class="upload-pill-btn" id="uploadBtn">Добавить АП</button>
-    <button class="demo-link" id="loadDemoBtn">Загрузить тестовый шаблон (Сентябрь 2026)</button>
   </section>
 
   <!-- Экран 2 и 3: Рабочая область -->
   <main class="workspace" id="workspace">
-    <div class="workspace-hint" id="workspaceHint">
-      Выберите сотрудника и его магазин на панели снизу, чтобы расставить даты визитов
-    </div>
     <div class="projects-grid" id="projectsGrid"></div>
   </main>
 
   <!-- Всплывающее меню выбора сотрудника / магазина -->
   <div class="popover-menu" id="popoverMenu">
     <div class="popover-header">
-      <span class="popover-title" id="popoverTitle">Выберите сотрудника</span>
+      <span class="popover-title" id="popoverTitle">Сотрудник</span>
       <button class="modal-btn" id="closePopoverBtn" style="padding: 4px 10px;">✕</button>
     </div>
-    <input type="text" class="popover-search" id="popoverSearch" placeholder="Поиск..." />
+    <input type="text" class="popover-search" id="popoverSearch" placeholder="Поиск" />
     <div class="popover-list" id="popoverList"></div>
   </div>
 
@@ -759,25 +760,22 @@
       workbook: null,
       sheetName: null,
       originalFileName: "Маршрут_АП.xlsx",
-      dateBlocks: [],      // Массив блоков дат: [[{col, day, month, year, weekday}, ...], ...]
-      monthInfo: null,     // { year, month, daysInMonth, firstWeekdayMon0 }
-      records: [],         // Все строки из таблицы
-      employees: [],       // Уникальные ФИО мерчендайзеров
+      dateBlocks: [],
+      monthInfo: null,
+      records: [],
+      employees: [],
       selectedEmployee: null,
       selectedStoreKey: null,
-      activePopover: null  // 'employee' | 'store' | null
+      activePopover: null
     };
 
-    // DOM-элементы
     const startScreen = document.getElementById("startScreen");
     const workspace = document.getElementById("workspace");
-    const workspaceHint = document.getElementById("workspaceHint");
     const projectsGrid = document.getElementById("projectsGrid");
     const bottomIslandWrapper = document.getElementById("bottomIslandWrapper");
 
     const fileInput = document.getElementById("fileInput");
     const uploadBtn = document.getElementById("uploadBtn");
-    const loadDemoBtn = document.getElementById("loadDemoBtn");
     const dragOverlay = document.getElementById("dragOverlay");
 
     const btnEmployee = document.getElementById("btnEmployee");
@@ -803,7 +801,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2800);
+      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
     }
 
     function truncateLabel(text, maxLen = 18) {
@@ -811,7 +809,6 @@
       return text.length > maxLen ? text.slice(0, maxLen).trim() + ".." : text;
     }
 
-    // Загрузка файла по кнопке и Drag & Drop
     uploadBtn.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) {
@@ -854,10 +851,8 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // Парсинг структуры Excel (поддержка 3 блоков дат, проектов, сотрудников и лимитов)
     function parseWorkbook(wb) {
       state.workbook = wb;
-      // Ищем основной лист с маршрутами (приоритет Лист1 или лист с заголовком МЧ ФИО)
       let targetSheetName = wb.SheetNames.find(name => name === "Лист1") || wb.SheetNames[0];
       for (const name of wb.SheetNames) {
         const ws = wb.Sheets[name];
@@ -872,8 +867,7 @@
       const ws = wb.Sheets[targetSheetName];
       const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
 
-      // Ищем строку заголовков (где есть "Адрес" или "МЧ ФИО")
-      let headerRowIdx = 2; // по умолчанию 3-я строка (индекс 2)
+      let headerRowIdx = 2;
       for (let r = 0; r < Math.min(10, matrix.length); r++) {
         const row = matrix[r] || [];
         if (row.some(c => typeof c === "string" && (c.includes("МЧ ФИО") || c.includes("Адрес")))) {
@@ -902,7 +896,6 @@
       const colEmployee = findCol(["мч фио", "фио"], 52);
       const colProject = findCol(["проект"], 125);
 
-      // Находим все блоки дат (например W-AZ, BD-CG, CK-DN)
       const dateColumns = [];
       for (let c = 0; c < Math.max(headers.length, dateRow.length); c++) {
         const dVal = dateRow[c];
@@ -922,10 +915,9 @@
             day: parsedDate.getDate(),
             month: parsedDate.getMonth(),
             year: parsedDate.getFullYear(),
-            weekday: (parsedDate.getDay() + 6) % 7 // 0 = Пн, 6 = Вс
+            weekday: (parsedDate.getDay() + 6) % 7
           });
         } else if (/^(пн|вт|ср|чт|пт|сб|вс)\d+$/i.test(hVal)) {
-          // Фолбэк, если даты в 2-й строке представлены текстом
           const dayNum = dateColumns.length > 0 && dateColumns[dateColumns.length - 1].col === c - 1
             ? dateColumns[dateColumns.length - 1].day + 1
             : 1;
@@ -939,7 +931,6 @@
         }
       }
 
-      // Группируем смежные колонки дат в отдельные блоки (ожидаем 3 блока)
       const blocks = [];
       let currentBlock = [];
       for (const item of dateColumns) {
@@ -953,7 +944,6 @@
       if (currentBlock.length > 0) blocks.push(currentBlock);
       state.dateBlocks = blocks;
 
-      // Определяем параметры месяца для календаря
       if (blocks.length > 0 && blocks[0].length > 0) {
         const first = blocks[0][0];
         const daysInMonth = new Date(first.year, first.month + 1, 0).getDate();
@@ -975,7 +965,6 @@
         };
       }
 
-      // Считываем все строки с магазинами и проектами
       const records = [];
       const empSet = new Set();
 
@@ -994,7 +983,6 @@
         const limit = !isNaN(rawPlan) ? Math.round(rawPlan) : 0;
         const interval = parseInt(row[colInterval], 10) || 0;
 
-        // Проверяем уже проставленные единицы в любом из блоков
         const selectedDays = new Set();
         for (const block of blocks) {
           for (const dInfo of block) {
@@ -1027,25 +1015,18 @@
         return;
       }
 
-      // Переходим в рабочую область
+      // Чистый второй этап без автовыбора и текстовых подсказок
+      state.selectedEmployee = null;
+      state.selectedStoreKey = null;
+
       startScreen.classList.add("hidden");
       workspace.classList.add("visible");
       bottomIslandWrapper.style.display = "block";
 
-      // Если в файле один сотрудник — выбираем его автоматически
-      if (state.employees.length === 1) {
-        selectEmployee(state.employees[0]);
-      } else {
-        state.selectedEmployee = null;
-        state.selectedStoreKey = null;
-        updateIslandUI();
-        renderWorkspace();
-      }
-
-      showToast(`Загружено: ${state.records.length} строк, ${state.dateBlocks.length} блока дат`);
+      updateIslandUI();
+      renderWorkspace();
     }
 
-    // Выбор сотрудника
     function selectEmployee(empName) {
       state.selectedEmployee = empName;
       state.selectedStoreKey = null;
@@ -1054,7 +1035,6 @@
       renderWorkspace();
     }
 
-    // Выбор магазина
     function selectStore(storeKey) {
       state.selectedStoreKey = storeKey;
       closePopover();
@@ -1062,7 +1042,6 @@
       renderWorkspace();
     }
 
-    // Обновление состояния нижнего острова
     function updateIslandUI() {
       if (state.selectedEmployee) {
         btnEmployee.textContent = truncateLabel(state.selectedEmployee, 15);
@@ -1081,7 +1060,6 @@
       btnStore.classList.toggle("active-pill", Boolean(state.selectedStoreKey));
     }
 
-    // Синхронизация единицы во ВСЕ три блока дат исходного листа
     function syncRecordToSheet(record) {
       if (!state.workbook || !state.sheetName) return;
       const ws = state.workbook.Sheets[state.sheetName];
@@ -1093,7 +1071,6 @@
           if (record.selectedDays.has(dInfo.day)) {
             ws[cellRef] = { t: "n", v: 1 };
           } else {
-            // Если это третий блок (где изначально стояли нули) — возвращаем 0, иначе очищаем
             if (bIdx === 2) {
               ws[cellRef] = { t: "n", v: 0 };
             } else {
@@ -1104,7 +1081,6 @@
       }
     }
 
-    // Проверка минимального интервала между выбранными днями
     function checkMinInterval(daysSet) {
       const sorted = Array.from(daysSet).sort((a, b) => a - b);
       if (sorted.length < 2) return null;
@@ -1116,23 +1092,13 @@
       return minDiff;
     }
 
-    // Отрисовка центрального экрана (красные круги проектов + календари)
     function renderWorkspace() {
       projectsGrid.innerHTML = "";
 
-      if (!state.selectedEmployee) {
-        workspaceHint.style.display = "block";
-        workspaceHint.textContent = "Нажмите «Сотрудник» на нижней панели, чтобы выбрать мерчендайзера";
+      if (!state.selectedEmployee || !state.selectedStoreKey) {
         return;
       }
 
-      if (!state.selectedStoreKey) {
-        workspaceHint.style.display = "block";
-        workspaceHint.textContent = `Сотрудник: ${state.selectedEmployee}. Теперь выберите «Его магазин» на панели снизу`;
-        return;
-      }
-
-      workspaceHint.style.display = "none";
       const storeProjects = state.records.filter(r => r.storeKey === state.selectedStoreKey);
 
       storeProjects.forEach((record) => {
@@ -1145,11 +1111,14 @@
         badge.textContent = record.project;
         col.appendChild(badge);
 
-        // Белая карточка календаря
+        // Оболочка для отражения чёрного календаря
+        const shell = document.createElement("div");
+        shell.className = "calendar-shell";
+
         const card = document.createElement("div");
         card.className = "calendar-card";
 
-        // Серая шапка: «Месяц» + «лимит визитов на этот магазин»
+        // Золотистая капсула: «Месяц» и «лимит визитов на этот магазин»
         const headerPill = document.createElement("div");
         headerPill.className = "calendar-header-pill";
 
@@ -1160,12 +1129,7 @@
         const limitSpan = document.createElement("span");
         limitSpan.className = "cal-limit-badge";
         const count = record.selectedDays.size;
-        limitSpan.textContent = `Визитов: ${count} / ${record.limit}`;
-        if (record.limit > 0 && count === record.limit) {
-          limitSpan.classList.add("done");
-        } else if (count > record.limit) {
-          limitSpan.classList.add("over");
-        }
+        limitSpan.textContent = `${count} / ${record.limit}`;
 
         headerPill.appendChild(monthSpan);
         headerPill.appendChild(limitSpan);
@@ -1208,7 +1172,6 @@
             } else {
               record.selectedDays.add(day);
             }
-            // Мгновенная заливка единицы в исходную таблицу Excel
             syncRecordToSheet(record);
             renderWorkspace();
           });
@@ -1218,26 +1181,26 @@
 
         card.appendChild(daysGrid);
 
-        // Информационная строка по интервалу визитов
+        // Информация по интервалу визитов
         if (record.interval > 0) {
           const minDiff = checkMinInterval(record.selectedDays);
           const notice = document.createElement("div");
           notice.className = "interval-notice";
           if (minDiff !== null && minDiff < record.interval) {
             notice.classList.add("warn");
-            notice.textContent = `Интервал ${minDiff} дн. (рекомендуется от ${record.interval} дн.)`;
+            notice.textContent = `Интервал ${minDiff} дн. (нужно от ${record.interval} дн.)`;
           } else {
-            notice.textContent = `Рекомендуемый интервал: от ${record.interval} дн.`;
+            notice.textContent = `Интервал: от ${record.interval} дн.`;
           }
           card.appendChild(notice);
         }
 
-        col.appendChild(card);
+        shell.appendChild(card);
+        col.appendChild(shell);
         projectsGrid.appendChild(col);
       });
     }
 
-    // Управление всплывающими списками («Сотрудник» и «Его магазин»)
     function openPopover(type) {
       if (state.activePopover === type) {
         closePopover();
@@ -1245,9 +1208,8 @@
       }
       state.activePopover = type;
       popoverSearch.value = "";
-      popoverTitle.textContent = type === "employee"
-        ? `Сотрудники (${state.employees.length})`
-        : `Магазины сотрудника`;
+      popoverSearch.placeholder = "Поиск";
+      popoverTitle.textContent = type === "employee" ? "Сотрудник" : "Его магазин";
       popoverMenu.classList.add("open");
       renderPopoverList("");
       setTimeout(() => popoverSearch.focus(), 50);
@@ -1270,32 +1232,16 @@
       if (state.activePopover === "employee") {
         const filtered = state.employees.filter(emp => emp.toLowerCase().includes(query));
         filtered.forEach(emp => {
-          const empRecs = state.records.filter(r => r.employee === emp);
-          const totalPlan = empRecs.reduce((acc, r) => acc + r.limit, 0);
-          const totalFact = empRecs.reduce((acc, r) => acc + r.selectedDays.size, 0);
-
           const item = document.createElement("button");
           item.type = "button";
           item.className = "popover-item" + (state.selectedEmployee === emp ? " selected" : "");
-          item.innerHTML = `
-            <div>
-              <div class="item-main">${emp}</div>
-              <div class="item-sub">Строк АП: ${empRecs.length}</div>
-            </div>
-            <span class="item-status ${totalFact >= totalPlan && totalPlan > 0 ? "complete" : ""}">
-              ${totalFact} / ${totalPlan}
-            </span>
-          `;
+          item.innerHTML = `<div class="item-main">${emp}</div>`;
           item.addEventListener("click", () => selectEmployee(emp));
           popoverList.appendChild(item);
         });
       } else if (state.activePopover === "store") {
-        if (!state.selectedEmployee) {
-          popoverList.innerHTML = `<div class="item-sub" style="padding: 12px;">Сначала выберите сотрудника</div>`;
-          return;
-        }
+        if (!state.selectedEmployee) return;
 
-        // Группируем строки по уникальным магазинам выбранного сотрудника
         const storeMap = new Map();
         state.records
           .filter(r => r.employee === state.selectedEmployee)
@@ -1322,15 +1268,14 @@
 
           const item = document.createElement("button");
           item.type = "button";
+          item.style.borderRadius = "22px";
           item.className = "popover-item" + (state.selectedStoreKey === st.storeKey ? " selected" : "");
           item.innerHTML = `
             <div>
               <div class="item-main">${st.address}</div>
               <div class="item-sub">${st.net ? st.net + " • " : ""}${projNames}</div>
             </div>
-            <span class="item-status ${factSum >= planSum && planSum > 0 ? "complete" : ""}">
-              ${factSum} / ${planSum}
-            </span>
+            <span class="item-status">${factSum} / ${planSum}</span>
           `;
           item.addEventListener("click", () => selectStore(st.storeKey));
           popoverList.appendChild(item);
@@ -1341,14 +1286,12 @@
     btnEmployee.addEventListener("click", () => openPopover("employee"));
     btnStore.addEventListener("click", () => {
       if (!state.selectedEmployee) {
-        showToast("Сначала выберите сотрудника");
         openPopover("employee");
         return;
       }
       openPopover("store");
     });
 
-    // Закрытие поповера при клике вне его
     document.addEventListener("click", (e) => {
       if (
         state.activePopover &&
@@ -1360,18 +1303,16 @@
       }
     });
 
-    // Сохранение итогового Excel-файла на устройство
     function exportWorkbook(prefix = "") {
       if (!state.workbook) return;
       const baseName = state.originalFileName.replace(/\.xlsx?$/i, "");
       const outName = `${prefix}${baseName}.xlsx`;
       XLSX.writeFile(state.workbook, outName);
-      showToast(`Файл «${outName}» сохранён на устройство`);
+      showToast(`Файл «${outName}» сохранён`);
     }
 
     btnSaveAP.addEventListener("click", () => exportWorkbook("Готовый_"));
 
-    // Кнопка «Посмотреть АП» — окно прогресса + возможность скачать черновик
     btnViewAP.addEventListener("click", () => {
       closePopover();
       const targetRecords = state.selectedEmployee
@@ -1389,7 +1330,6 @@
       previewStats.innerHTML = `
         <span>Заполнено позиций: <strong>${filledRows} из ${targetRecords.length}</strong></span>
         <span>Назначено визитов: <strong>${totalFact} из ${totalPlan}</strong></span>
-        <span>Блоков дат в таблице: <strong>${state.dateBlocks.length}</strong></span>
       `;
 
       previewTableBody.innerHTML = "";
@@ -1397,7 +1337,7 @@
         const sortedDays = Array.from(rec.selectedDays).sort((a, b) => a - b);
         const chipsHtml = sortedDays.length > 0
           ? `<div class="dates-chips">${sortedDays.map(d => `<span class="date-chip">${d}</span>`).join("")}</div>`
-          : `<span style="color: rgba(255,255,255,0.35);">Не назначено</span>`;
+          : `<span style="color: rgba(255,255,255,0.35);">—</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -1415,63 +1355,6 @@
 
     closePreviewBtn.addEventListener("click", () => previewModal.classList.remove("open"));
     downloadDraftBtn.addEventListener("click", () => exportWorkbook("Черновик_"));
-
-    // Встроенный тестовый шаблон (по структуре вашего файла за Сентябрь 2026)
-    loadDemoBtn.addEventListener("click", () => {
-      const wb = XLSX.utils.book_new();
-      const row1 = new Array(127).fill(null);
-      row1[55] = "Копировать и вставлять P&G_visits";
-
-      const row2 = new Array(127).fill(null);
-      row2[1] = "Копировать и вставлять P&G_visits";
-      const row3 = new Array(127).fill(null);
-      row3[0] = "ID";
-      row3[4] = "Сеть";
-      row3[5] = "Адрес для заливки маршрутов ";
-      row3[13] = "Визитов месяц план";
-      row3[21] = "Интервал";
-      row3[52] = "МЧ ФИО";
-      row3[125] = "Проект";
-
-      const blockStarts = [22, 55, 88];
-      const wdNames = ["Пн", "ВТ", "СР", "Чт", "Пт", "Сб", "Вс"];
-      blockStarts.forEach(startCol => {
-        for (let d = 1; d <= 30; d++) {
-          const dt = new Date(2026, 8, d);
-          row2[startCol + d - 1] = dt;
-          const wd = (dt.getDay() + 6) % 7;
-          const weekNum = Math.floor((d + 1) / 7) + 1;
-          row3[startCol + d - 1] = `${wdNames[wd]}${weekNum}`;
-        }
-      });
-
-      const sampleStores = [
-        ["glz_123456923", "Магнит ДК", "г.Сочи, ул.Есауленко 1А", 4.4, 4, "Костин Михаил", "Gillette OSA"],
-        ["glz_123456923", "Магнит ДК", "г.Сочи, ул.Есауленко 1А", 2.2, 7, "Костин Михаил", "Oral care"],
-        ["glz_124375", "Магнит ДК", "Сочи, Мостовой пер 3", 2.2, 7, "Костин Михаил", "Gillette OSA"],
-        ["glz_124375", "Магнит ДК", "Сочи, Мостовой пер 3", 2.2, 7, "Костин Михаил", "Oral care"],
-        ["glz_124687", "Пятёрочка", "Сириус, Таврическая улица 7к4", 4.4, 4, "Агаев Руслан Бахаддин", "Gillette OSA"],
-        ["glz_124687", "Пятёрочка", "Сириус, Таврическая улица 7к4", 1.1, 7, "Агаев Руслан Бахаддин", "Oral Care OSA"]
-      ];
-
-      const dataRows = sampleStores.map(item => {
-        const r = new Array(127).fill(null);
-        r[0] = item[0];
-        r[4] = item[1];
-        r[5] = item[2];
-        r[13] = item[3];
-        r[21] = item[4];
-        r[52] = item[5];
-        r[125] = item[6];
-        for (let d = 0; d < 30; d++) r[88 + d] = 0;
-        return r;
-      });
-
-      const ws = XLSX.utils.aoa_to_sheet([row1, row2, row3, ...dataRows]);
-      XLSX.utils.book_append_sheet(wb, ws, "Лист1");
-      state.originalFileName = "Тестовый_Роут_Сентябрь_2026.xlsx";
-      parseWorkbook(wb);
-    });
   </script>
 </body>
 </html>
