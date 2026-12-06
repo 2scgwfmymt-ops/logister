@@ -22,6 +22,7 @@
       --project-red: #b5190c;
       --project-red-glow: rgba(181, 25, 12, 0.45);
       --selected-blue: #1668dc;
+      --inventory-amber: #d97706;
     }
 
     html, body {
@@ -218,10 +219,26 @@
       text-transform: capitalize;
     }
 
+    .cal-limits-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .cal-limit-badge {
       font-size: 13px;
       font-weight: 700;
       color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .cal-inv-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(5, 5, 5, 0.38);
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fde68a;
       white-space: nowrap;
     }
 
@@ -268,7 +285,7 @@
       pointer-events: none;
     }
 
-    .day-cell.weekend:not(.selected) {
+    .day-cell.weekend:not(.selected):not(.inventory) {
       color: rgba(255, 255, 255, 0.5);
     }
 
@@ -280,6 +297,7 @@
       transform: scale(0.9);
     }
 
+    /* Обычный визит (1) */
     .day-cell.selected {
       background-color: var(--selected-blue);
       color: #ffffff;
@@ -288,6 +306,35 @@
 
     .day-cell.selected:hover {
       background-color: #1b74f0;
+    }
+
+    /* Визит с инвентаризацией (2) */
+    .day-cell.inventory {
+      background: linear-gradient(180deg, #f59e0b 0%, var(--inventory-amber) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.6);
+    }
+
+    .day-cell.inventory::after {
+      content: "2";
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--island-black);
+      color: #fde68a;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .day-cell.inventory:hover {
+      filter: brightness(1.08);
     }
 
     /* Мягкое предупреждение об интервале */
@@ -304,6 +351,13 @@
     .interval-notice.warn {
       background-color: rgba(217, 119, 6, 0.25);
       color: #fcd34d;
+    }
+
+    .inv-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.45);
     }
 
     /* Нижний плавающий остров с отражением */
@@ -631,6 +685,11 @@
       font-weight: 700;
     }
 
+    .date-chip.inv {
+      background: var(--inventory-amber);
+      color: #fff;
+    }
+
     /* Уведомление */
     .toast {
       position: fixed;
@@ -682,10 +741,10 @@
 <body>
 
   <!-- Оверлей перетаскивания файла -->
-  <div class="drag-overlay" id="dragOverlay">Отпустите Excel-файл (.xlsx), чтобы загрузить АП</div>
+  <div class="drag-overlay" id="dragOverlay">Отпустите Excel-файл (.xlsx / .xlsm), чтобы загрузить АП</div>
 
   <!-- Скрытый input для выбора файла -->
-  <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
+  <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls" hidden />
 
   <!-- Экран 1: Стартовый -->
   <section class="start-screen" id="startScreen">
@@ -853,7 +912,11 @@
 
     function parseWorkbook(wb) {
       state.workbook = wb;
-      let targetSheetName = wb.SheetNames.find(name => name === "Лист1") || wb.SheetNames[0];
+      // Приоритет листу ROUT (новый шаблон), далее Лист1 или поиск по заголовку "МЧ ФИО"
+      let targetSheetName = wb.SheetNames.find(name => name.toUpperCase() === "ROUT")
+        || wb.SheetNames.find(name => name === "Лист1")
+        || wb.SheetNames[0];
+
       for (const name of wb.SheetNames) {
         const ws = wb.Sheets[name];
         const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
@@ -891,11 +954,13 @@
       const colId = findCol(["id"], 0);
       const colNet = findCol(["сеть"], 4);
       const colAddr = findCol(["адрес для заливки", "адрес"], 5);
-      const colPlan = findCol(["визитов месяц план", "месяц план"], 13);
-      const colInterval = findCol(["интервал"], 21);
-      const colEmployee = findCol(["мч фио", "фио"], 52);
-      const colProject = findCol(["проект"], 125);
+      const colPlan = findCol(["визитов месяц план", "месяц план"], 13); // Столбец N
+      const colInvPlan = findCol(["кол-во инвентаризаций"], 16);        // Столбец Q
+      const colInterval = findCol(["интервал"], 21);                    // Столбец V
+      const colEmployee = findCol(["мч фио", "фио"], 55);
+      const colProject = findCol(["проект"], 132);
 
+      // Ищем столбцы календаря (диапазон W:BA — где в строке дат есть Date, а в заголовке Пн1..Чт5)
       const dateColumns = [];
       for (let c = 0; c < Math.max(headers.length, dateRow.length); c++) {
         const dVal = dateRow[c];
@@ -909,7 +974,10 @@
           parsedDate = new Date(utcDays * 86400 * 1000);
         }
 
-        if (parsedDate) {
+        // Проверяем, что это основной календарный блок (а не расчётные дубли справа от BK)
+        const isWeekdayHeader = /^(пн|вт|ср|чт|пт|сб|вс)\d+$/i.test(hVal);
+
+        if (parsedDate && (isWeekdayHeader || c < 60)) {
           dateColumns.push({
             col: c,
             day: parsedDate.getDate(),
@@ -917,14 +985,14 @@
             year: parsedDate.getFullYear(),
             weekday: (parsedDate.getDay() + 6) % 7
           });
-        } else if (/^(пн|вт|ср|чт|пт|сб|вс)\d+$/i.test(hVal)) {
+        } else if (isWeekdayHeader && c < 60) {
           const dayNum = dateColumns.length > 0 && dateColumns[dateColumns.length - 1].col === c - 1
             ? dateColumns[dateColumns.length - 1].day + 1
             : 1;
           dateColumns.push({
             col: c,
             day: dayNum,
-            month: 8,
+            month: 11,
             year: 2026,
             weekday: 0
           });
@@ -958,9 +1026,9 @@
       } else {
         state.monthInfo = {
           year: 2026,
-          month: 8,
-          monthName: "Сентябрь",
-          daysInMonth: 30,
+          month: 11,
+          monthName: "Декабрь",
+          daysInMonth: 31,
           firstWeekdayMon0: 1
         };
       }
@@ -981,15 +1049,19 @@
         const project = row[colProject] ? String(row[colProject]).trim() : "Основной проект";
         const rawPlan = parseFloat(row[colPlan]);
         const limit = !isNaN(rawPlan) ? Math.round(rawPlan) : 0;
+        const rawInvPlan = parseInt(row[colInvPlan], 10);
+        const invLimit = !isNaN(rawInvPlan) ? rawInvPlan : 0;
         const interval = parseInt(row[colInterval], 10) || 0;
 
-        const selectedDays = new Set();
-        for (const block of blocks) {
-          for (const dInfo of block) {
-            const val = row[dInfo.col];
-            if (val === 1 || val === "1") {
-              selectedDays.add(dInfo.day);
-            }
+        // dayVisits: Map<dayNumber, visitType> где visitType = 1 (обычный визит) или 2 (с инвентаризацией)
+        const dayVisits = new Map();
+        const primaryBlock = blocks[0] || [];
+        for (const dInfo of primaryBlock) {
+          const val = row[dInfo.col];
+          if (val === 1 || val === "1") {
+            dayVisits.set(dInfo.day, 1);
+          } else if (val === 2 || val === "2") {
+            dayVisits.set(dInfo.day, 2);
           }
         }
 
@@ -1002,8 +1074,9 @@
           address: addr,
           project,
           limit,
+          invLimit,
           interval,
-          selectedDays
+          dayVisits
         });
       }
 
@@ -1015,7 +1088,6 @@
         return;
       }
 
-      // Чистый второй этап без автовыбора и текстовых подсказок
       state.selectedEmployee = null;
       state.selectedStoreKey = null;
 
@@ -1060,36 +1132,41 @@
       btnStore.classList.toggle("active-pill", Boolean(state.selectedStoreKey));
     }
 
+    // Синхронизация с листом Excel: ставим 1 или 2 в активные дни, остальные ячейки оставляем строго пустыми (без 0)
     function syncRecordToSheet(record) {
       if (!state.workbook || !state.sheetName) return;
       const ws = state.workbook.Sheets[state.sheetName];
+      const primaryBlock = state.dateBlocks[0] || [];
 
-      for (let bIdx = 0; bIdx < state.dateBlocks.length; bIdx++) {
-        const block = state.dateBlocks[bIdx];
-        for (const dInfo of block) {
-          const cellRef = XLSX.utils.encode_cell({ r: record.rowIndex, c: dInfo.col });
-          if (record.selectedDays.has(dInfo.day)) {
-            ws[cellRef] = { t: "n", v: 1 };
-          } else {
-            if (bIdx === 2) {
-              ws[cellRef] = { t: "n", v: 0 };
-            } else {
-              delete ws[cellRef];
-            }
-          }
+      for (const dInfo of primaryBlock) {
+        const cellRef = XLSX.utils.encode_cell({ r: record.rowIndex, c: dInfo.col });
+        const visitType = record.dayVisits.get(dInfo.day);
+        if (visitType === 1 || visitType === 2) {
+          ws[cellRef] = { t: "n", v: visitType };
+        } else {
+          delete ws[cellRef];
         }
       }
     }
 
-    function checkMinInterval(daysSet) {
-      const sorted = Array.from(daysSet).sort((a, b) => a - b);
+    // Проверка интервала строго по формуле шаблона (столбец U): разница между соседними датами визитов >= V
+    function checkMinInterval(dayVisitsMap) {
+      const sorted = Array.from(dayVisitsMap.keys()).sort((a, b) => a - b);
       if (sorted.length < 2) return null;
       let minDiff = Infinity;
       for (let i = 1; i < sorted.length; i++) {
-        const diff = sorted[i] - sorted[i - 1] - 1;
+        const diff = sorted[i] - sorted[i - 1];
         if (diff < minDiff) minDiff = diff;
       }
       return minDiff;
+    }
+
+    function getInventoryCount(dayVisitsMap) {
+      let count = 0;
+      for (const v of dayVisitsMap.values()) {
+        if (v === 2) count++;
+      }
+      return count;
     }
 
     function renderWorkspace() {
@@ -1118,7 +1195,7 @@
         const card = document.createElement("div");
         card.className = "calendar-card";
 
-        // Золотистая капсула: «Месяц» и «лимит визитов на этот магазин»
+        // Золотистая капсула: «Месяц», «лимит визитов» и «инвентаризации»
         const headerPill = document.createElement("div");
         headerPill.className = "calendar-header-pill";
 
@@ -1126,13 +1203,25 @@
         monthSpan.className = "cal-month-title";
         monthSpan.textContent = state.monthInfo.monthName;
 
+        const limitsGroup = document.createElement("div");
+        limitsGroup.className = "cal-limits-group";
+
+        const invCount = getInventoryCount(record.dayVisits);
+        if (record.invLimit > 0 || invCount > 0) {
+          const invSpan = document.createElement("span");
+          invSpan.className = "cal-inv-badge";
+          invSpan.textContent = `Инв: ${invCount}/${record.invLimit}`;
+          limitsGroup.appendChild(invSpan);
+        }
+
         const limitSpan = document.createElement("span");
         limitSpan.className = "cal-limit-badge";
-        const count = record.selectedDays.size;
+        const count = record.dayVisits.size;
         limitSpan.textContent = `${count} / ${record.limit}`;
+        limitsGroup.appendChild(limitSpan);
 
         headerPill.appendChild(monthSpan);
-        headerPill.appendChild(limitSpan);
+        headerPill.appendChild(limitsGroup);
         card.appendChild(headerPill);
 
         // Дни недели Пн - Вс
@@ -1163,14 +1252,30 @@
           btn.textContent = day;
 
           const weekdayIdx = (state.monthInfo.firstWeekdayMon0 + day - 1) % 7;
-          if (weekdayIdx >= 5) btn.classList.add("weekend");
-          if (record.selectedDays.has(day)) btn.classList.add("selected");
+          const visitType = record.dayVisits.get(day) || 0;
+
+          if (weekdayIdx >= 5 && visitType === 0) btn.classList.add("weekend");
+          if (visitType === 1) btn.classList.add("selected");
+          if (visitType === 2) btn.classList.add("inventory");
 
           btn.addEventListener("click", () => {
-            if (record.selectedDays.has(day)) {
-              record.selectedDays.delete(day);
+            const current = record.dayVisits.get(day) || 0;
+            if (record.invLimit > 0) {
+              // Цикл: пусто -> 1 (визит) -> 2 (визит + инвентаризация) -> пусто
+              if (current === 0) {
+                record.dayVisits.set(day, 1);
+              } else if (current === 1) {
+                record.dayVisits.set(day, 2);
+              } else {
+                record.dayVisits.delete(day);
+              }
             } else {
-              record.selectedDays.add(day);
+              // Обычный цикл без инвентаризаций: пусто <-> 1
+              if (current === 0) {
+                record.dayVisits.set(day, 1);
+              } else {
+                record.dayVisits.delete(day);
+              }
             }
             syncRecordToSheet(record);
             renderWorkspace();
@@ -1183,7 +1288,7 @@
 
         // Информация по интервалу визитов
         if (record.interval > 0) {
-          const minDiff = checkMinInterval(record.selectedDays);
+          const minDiff = checkMinInterval(record.dayVisits);
           const notice = document.createElement("div");
           notice.className = "interval-notice";
           if (minDiff !== null && minDiff < record.interval) {
@@ -1193,6 +1298,13 @@
             notice.textContent = `Интервал: от ${record.interval} дн.`;
           }
           card.appendChild(notice);
+        }
+
+        if (record.invLimit > 0) {
+          const hint = document.createElement("div");
+          hint.className = "inv-hint";
+          hint.textContent = "1 клик — визит (1) • 2 клика — инвентаризация (2)";
+          card.appendChild(hint);
         }
 
         shell.appendChild(card);
@@ -1263,7 +1375,7 @@
 
         stores.forEach(st => {
           const planSum = st.projects.reduce((s, p) => s + p.limit, 0);
-          const factSum = st.projects.reduce((s, p) => s + p.selectedDays.size, 0);
+          const factSum = st.projects.reduce((s, p) => s + p.dayVisits.size, 0);
           const projNames = st.projects.map(p => p.project).join(", ");
 
           const item = document.createElement("button");
@@ -1305,7 +1417,7 @@
 
     function exportWorkbook(prefix = "") {
       if (!state.workbook) return;
-      const baseName = state.originalFileName.replace(/\.xlsx?$/i, "");
+      const baseName = state.originalFileName.replace(/\.(xlsx|xlsm|xls)$/i, "");
       const outName = `${prefix}${baseName}.xlsx`;
       XLSX.writeFile(state.workbook, outName);
       showToast(`Файл «${outName}» сохранён`);
@@ -1324,19 +1436,26 @@
         : "Прогресс АП по всей команде";
 
       const totalPlan = targetRecords.reduce((s, r) => s + r.limit, 0);
-      const totalFact = targetRecords.reduce((s, r) => s + r.selectedDays.size, 0);
-      const filledRows = targetRecords.filter(r => r.selectedDays.size > 0).length;
+      const totalFact = targetRecords.reduce((s, r) => s + r.dayVisits.size, 0);
+      const totalInvPlan = targetRecords.reduce((s, r) => s + r.invLimit, 0);
+      const totalInvFact = targetRecords.reduce((s, r) => s + getInventoryCount(r.dayVisits), 0);
+      const filledRows = targetRecords.filter(r => r.dayVisits.size > 0).length;
 
       previewStats.innerHTML = `
         <span>Заполнено позиций: <strong>${filledRows} из ${targetRecords.length}</strong></span>
         <span>Назначено визитов: <strong>${totalFact} из ${totalPlan}</strong></span>
+        <span>Инвентаризации: <strong>${totalInvFact} из ${totalInvPlan}</strong></span>
       `;
 
       previewTableBody.innerHTML = "";
       targetRecords.forEach(rec => {
-        const sortedDays = Array.from(rec.selectedDays).sort((a, b) => a - b);
-        const chipsHtml = sortedDays.length > 0
-          ? `<div class="dates-chips">${sortedDays.map(d => `<span class="date-chip">${d}</span>`).join("")}</div>`
+        const sortedEntries = Array.from(rec.dayVisits.entries()).sort((a, b) => a[0] - b[0]);
+        const chipsHtml = sortedEntries.length > 0
+          ? `<div class="dates-chips">${sortedEntries.map(([d, type]) =>
+              type === 2
+                ? `<span class="date-chip inv">${d} (инв.)</span>`
+                : `<span class="date-chip">${d}</span>`
+            ).join("")}</div>`
           : `<span style="color: rgba(255,255,255,0.35);">—</span>`;
 
         const tr = document.createElement("tr");
@@ -1344,7 +1463,7 @@
           <td>${rec.employee}</td>
           <td><strong>${rec.net}</strong><br><span style="color: rgba(255,255,255,0.65);">${rec.address}</span></td>
           <td>${rec.project}</td>
-          <td><strong>${rec.selectedDays.size}</strong> / ${rec.limit}</td>
+          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}${rec.invLimit > 0 ? `<br><span style="color:#fcd34d;font-size:11px;">Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}</span>` : ""}</td>
           <td>${chipsHtml}</td>
         `;
         previewTableBody.appendChild(tr);
