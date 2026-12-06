@@ -134,7 +134,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: 324px;
+      width: 336px;
       position: relative;
       animation: fadeUp 0.25s ease forwards;
     }
@@ -200,10 +200,11 @@
       position: relative;
     }
 
+    /* Золотистая капсула заголовка календаря */
     .calendar-header-pill {
       background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       border-radius: 999px;
-      padding: 11px 18px;
+      padding: 8px 12px 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -213,33 +214,53 @@
     }
 
     .cal-month-title {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: #ffffff;
       text-transform: capitalize;
+      white-space: nowrap;
     }
 
+    /* Раздельные тумблеры режимов Инв и Визит с увеличенной дистанцией */
     .cal-limits-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 14px;
     }
 
-    .cal-limit-badge {
-      font-size: 13px;
+    .mode-pill-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(5, 5, 5, 0.32);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12px;
       font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-    }
-
-    .cal-inv-badge {
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(5, 5, 5, 0.38);
-      padding: 2px 8px;
+      padding: 5px 10px;
       border-radius: 999px;
-      color: #fde68a;
+      cursor: pointer;
       white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-pill-btn:hover {
+      background: rgba(5, 5, 5, 0.5);
+    }
+
+    .mode-pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .mode-pill-btn.active-visit {
+      background: var(--selected-blue);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(22, 104, 220, 0.65);
+    }
+
+    .mode-pill-btn.active-inv {
+      background: var(--inventory-amber);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.65);
     }
 
     .weekdays-row {
@@ -351,13 +372,6 @@
       color: #fcd34d;
     }
 
-    .inv-hint {
-      margin-top: 6px;
-      font-size: 11px;
-      text-align: center;
-      color: rgba(255, 255, 255, 0.45);
-    }
-
     /* Нижний плавающий остров с отражением */
     .bottom-island-wrapper {
       position: fixed;
@@ -446,37 +460,48 @@
       flex-shrink: 0;
     }
 
-    /* Всплывающие списки над островом */
+    /* Всплывающие списки: слева для Сотрудника, справа для Его магазина */
     .popover-menu {
       position: fixed;
       bottom: 112px;
-      left: 50%;
-      transform: translateX(-50%) translateY(10px);
       width: 420px;
       max-width: calc(100vw - 28px);
-      max-height: 58vh;
+      max-height: 60vh;
       background-color: var(--island-black);
       border-radius: 26px;
-      padding: 16px;
+      padding: 16px 0 12px;
       box-shadow: 0 24px 54px rgba(0, 0, 0, 0.78);
       z-index: 45;
       display: none;
       flex-direction: column;
       opacity: 0;
+      overflow: hidden;
       transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .popover-menu.align-left {
+      left: 24px;
+      right: auto;
+      transform: translateY(10px);
+    }
+
+    .popover-menu.align-right {
+      right: 24px;
+      left: auto;
+      transform: translateY(10px);
     }
 
     .popover-menu.open {
       display: flex;
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
     }
 
     .popover-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 2px 6px 10px;
+      padding: 2px 20px 10px;
       margin-bottom: 8px;
     }
 
@@ -484,6 +509,11 @@
       font-size: 15px;
       font-weight: 700;
       color: #ffffff;
+    }
+
+    .popover-search-wrap {
+      padding: 0 16px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .popover-search {
@@ -494,7 +524,6 @@
       padding: 10px 16px;
       color: #ffffff;
       font-size: 14px;
-      margin-bottom: 10px;
       outline: none;
     }
 
@@ -502,37 +531,43 @@
       color: rgba(255, 255, 255, 0.45);
     }
 
+    /* Список без капсул, с линиями-разделителями как в таблице «Посмотреть АП» */
     .popover-list {
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding-right: 2px;
     }
 
     .popover-item {
-      background: rgba(255, 255, 255, 0.05);
+      width: 100%;
+      background: transparent;
       border: none;
-      border-radius: 999px;
-      padding: 12px 20px;
+      border-radius: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 13px 20px;
       color: #ffffff;
       text-align: left;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      transition: background-color 0.14s ease, transform 0.1s ease;
+      gap: 12px;
+      transition: background-color 0.14s ease;
+    }
+
+    .popover-item:last-child {
+      border-bottom: none;
     }
 
     .popover-item:hover {
-      background: rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.06);
     }
 
+    /* Выбранный сотрудник или магазин выделяется сплошной золотистой полосой под цвет тумблера острова */
     .popover-item.selected {
       background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       color: #f8fafc;
-      box-shadow: 0 4px 14px rgba(140, 112, 38, 0.45);
+      border-bottom-color: transparent;
     }
 
     .item-main {
@@ -547,17 +582,22 @@
     }
 
     .popover-item.selected .item-sub {
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(255, 255, 255, 0.88);
     }
 
     .item-status {
       font-size: 12px;
+      font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.12);
       color: #ffffff;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .popover-item.selected .item-status {
+      background: rgba(5, 5, 5, 0.35);
     }
 
     /* Модальное окно «Посмотреть АП» */
@@ -630,18 +670,20 @@
 
     .modal-stats {
       padding: 12px 24px;
-      background: rgba(255, 255, 255, 0.04);
+      background: #0d0d0d;
       display: flex;
       flex-wrap: wrap;
       gap: 20px;
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.8);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.85);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 3;
     }
 
+    /* Убран верхний отступ, чтобы шапка таблицы стыковалась вплотную с панелью статистики без щели */
     .preview-table-wrap {
       overflow: auto;
-      padding: 16px 24px 24px;
+      padding: 0 24px 24px;
     }
 
     table.preview-table {
@@ -652,17 +694,19 @@
 
     table.preview-table th,
     table.preview-table td {
-      padding: 9px 10px;
+      padding: 10px 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       text-align: left;
     }
 
     table.preview-table th {
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.65);
       font-weight: 700;
       position: sticky;
       top: 0;
       background: var(--island-black);
+      z-index: 2;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .dates-chips {
@@ -735,6 +779,14 @@
         width: 100%;
         max-width: 340px;
       }
+
+      .popover-menu.align-left {
+        left: 14px;
+      }
+
+      .popover-menu.align-right {
+        right: 14px;
+      }
     }
   </style>
 </head>
@@ -758,12 +810,14 @@
   </main>
 
   <!-- Всплывающее меню выбора сотрудника / магазина -->
-  <div class="popover-menu" id="popoverMenu">
+  <div class="popover-menu align-left" id="popoverMenu">
     <div class="popover-header">
       <span class="popover-title" id="popoverTitle">Сотрудник</span>
       <button class="modal-btn" id="closePopoverBtn" style="padding: 4px 10px;">✕</button>
     </div>
-    <input type="text" class="popover-search" id="popoverSearch" placeholder="Поиск" />
+    <div class="popover-search-wrap">
+      <input type="text" class="popover-search" id="popoverSearch" placeholder="Поиск" />
+    </div>
     <div class="popover-list" id="popoverList"></div>
   </div>
 
@@ -819,7 +873,7 @@
       workbook: null,
       sheetName: null,
       originalFileName: "Маршрут_АП.xlsx",
-      schema: null, // Автоопределённая схема файла и правил
+      schema: null,
       monthInfo: null,
       records: [],
       employees: [],
@@ -910,16 +964,7 @@
       reader.readAsArrayBuffer(file);
     }
 
-    /**
-     * АВТООПРЕДЕЛЕНИЕ СХЕМЫ И ЛОГИКИ МАРШРУТИЗАЦИИ ПО СОДЕРЖИМОМУ ЛИСТА
-     * Анализирует:
-     * 1. Заголовки столбцов (семантическое сопоставление без жёстких индексов)
-     * 2. Блоки дат (отличает редактируемый календарь от расчётных дублей с формулами)
-     * 3. Формулы в строке данных (коды 1/2/3/4, логику подсчёта интервала и пустот/нулей)
-     * 4. Фактические значения в ячейках (какие коды визитов используются в таблице)
-     */
     function detectWorkbookSchema(wb) {
-      // 1. Выбираем релевантный лист по наличию ключевых маркеров адресной программы
       let bestSheetName = wb.SheetNames[0];
       let bestScore = -1;
 
@@ -944,7 +989,6 @@
       const ws = wb.Sheets[bestSheetName];
       const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
 
-      // 2. Ищем строку заголовков по плотности знакомых слов
       let headerRowIdx = 0;
       let maxHeaderHits = -1;
       const headerKeywords = ["id", "anc", "сеть", "адрес", "визитов", "интервал", "фио", "проект", "инвентаризац"];
@@ -967,7 +1011,6 @@
       const headers = matrix[headerRowIdx] || [];
       const dateRow = headerRowIdx > 0 ? (matrix[headerRowIdx - 1] || []) : [];
 
-      // Семантический поиск столбцов по приоритетным правилам
       const findColByRules = (rules) => {
         for (const rule of rules) {
           const idx = headers.findIndex(h => {
@@ -1002,15 +1045,9 @@
         planWeek: findColByRules([
           h => h.includes("визитов в неделю план") || h.includes("неделю план")
         ]),
-        factMonth: findColByRules([
-          h => h.includes("визитов в месяц факт") || h.includes("месяц факт")
-        ]),
         invPlan: findColByRules([
           h => h.includes("кол-во инвентаризац") || h.includes("количество инвентаризац"),
           h => h.includes("инвентаризац") && !h.includes("время")
-        ]),
-        irPlan: findColByRules([
-          h => h.includes("периодичность ir") || h.includes("ir до")
         ]),
         interval: findColByRules([
           h => h === "интервал" || (h.includes("интервал") && !h.includes("проверка"))
@@ -1028,7 +1065,6 @@
         ])
       };
 
-      // 3. Поиск календарных столбцов и разделение на редактируемый блок и расчётные дубли
       const rawDateCols = [];
       for (let c = 0; c < Math.max(headers.length, dateRow.length); c++) {
         const dVal = dateRow[c];
@@ -1056,7 +1092,6 @@
         }
       }
 
-      // Группируем смежные столбцы дат в непрерывные блоки
       const allBlocks = [];
       let curBlock = [];
       for (const item of rawDateCols) {
@@ -1069,7 +1104,6 @@
       }
       if (curBlock.length > 0) allBlocks.push(curBlock);
 
-      // Основной редактируемый блок — первый блок без формул в строке дат (например, W:BA)
       const primaryRawBlock = allBlocks.find(b => !b[0].isFormulaDuplicate) || allBlocks[0] || [];
       const firstValidDateObj = primaryRawBlock.find(x => x.date)?.date || new Date(2026, 11, 1);
       const baseYear = firstValidDateObj.getFullYear();
@@ -1086,48 +1120,18 @@
         };
       });
 
-      // 4. Анализируем формулы и существующие данные в строках, чтобы вывести правила кодировки
       const firstDataRow = headerRowIdx + 1;
-      const detectedCodes = new Set([1]);
-      let zeroFillBlocks = []; // Блоки справа, где пустые дни заполняются нулями (если есть в старых шаблонах)
-      let intervalMode = "inclusive"; // "inclusive": day2 - day1 >= V (как в новом шаблоне); "exclusive": day2 - day1 - 1 >= V
+      let zeroFillBlocks = [];
+      let intervalMode = "inclusive";
 
-      // Проверяем формулу проверки интервала (если есть)
       if (cols.intervalCheck !== -1) {
         const checkRef = XLSX.utils.encode_cell({ r: firstDataRow, c: cols.intervalCheck });
         const fText = ws[checkRef]?.f || "";
-        // В новом шаблоне: MIN(col2 - col1) < V4 => difference >= V (inclusive)
         if (fText.includes("-1)<") || fText.includes("- 1) <")) {
           intervalMode = "exclusive";
-        } else {
-          intervalMode = "inclusive";
         }
       }
 
-      // Сканируем формулы в расчётных блоках справа (например BK:CO), чтобы узнать поддерживаемые коды (1, 2, 3, 4)
-      for (let c = 0; c < headers.length; c++) {
-        const cellRef = XLSX.utils.encode_cell({ r: firstDataRow, c });
-        const formula = ws[cellRef]?.f || "";
-        if (formula) {
-          if (/=2\b/.test(formula)) detectedCodes.add(2);
-          if (/=3\b/.test(formula)) detectedCodes.add(3);
-          if (/=4\b/.test(formula)) detectedCodes.add(4);
-        }
-      }
-
-      // Также сканируем фактические значения в основном календарном блоке по всем строкам
-      for (let r = firstDataRow; r < Math.min(matrix.length, firstDataRow + 250); r++) {
-        const row = matrix[r];
-        if (!row) continue;
-        for (const dInfo of primaryDateCols) {
-          const val = Number(row[dInfo.col]);
-          if (val === 2 || val === 3 || val === 4) {
-            detectedCodes.add(val);
-          }
-        }
-      }
-
-      // Проверяем, есть ли справа старые блоки с явными нулями (как в шаблоне Сентябрь 2026)
       allBlocks.forEach((blk, bIdx) => {
         if (bIdx > 0 && blk.length === primaryDateCols.length) {
           const sampleCell = matrix[firstDataRow]?.[blk[0].col];
@@ -1141,9 +1145,6 @@
         }
       });
 
-      const hasInventoryColumn = cols.invPlan !== -1;
-      const supportedCodes = Array.from(detectedCodes).sort((a, b) => a - b);
-
       return {
         sheetName: bestSheetName,
         headerRowIdx,
@@ -1151,8 +1152,7 @@
         cols,
         primaryDateCols,
         zeroFillBlocks,
-        hasInventoryColumn,
-        supportedCodes,
+        hasInventoryColumn: cols.invPlan !== -1,
         intervalMode,
         year: baseYear,
         month: baseMonth
@@ -1196,7 +1196,6 @@
         const net = cols.net !== -1 && row[cols.net] ? String(row[cols.net]).trim() : "";
         const project = cols.project !== -1 && row[cols.project] ? String(row[cols.project]).trim() : "Основной проект";
 
-        // Автоопределение планового лимита визитов (из месяца или пересчётом из недели)
         let limit = 0;
         if (cols.planMonth !== -1 && row[cols.planMonth] !== null) {
           const parsed = parseFloat(row[cols.planMonth]);
@@ -1206,7 +1205,6 @@
           if (!isNaN(parsedW)) limit = Math.round(parsedW * 4.4);
         }
 
-        // Автоопределение планового кол-ва инвентаризаций
         let invLimit = 0;
         if (cols.invPlan !== -1 && row[cols.invPlan] !== null) {
           const parsedInv = parseInt(row[cols.invPlan], 10);
@@ -1215,7 +1213,6 @@
 
         const interval = cols.interval !== -1 ? (parseInt(row[cols.interval], 10) || 0) : 0;
 
-        // Читаем все активные коды визитов (1, 2, 3, 4) из основного блока дат
         const dayVisits = new Map();
         for (const dInfo of primaryDateCols) {
           const val = Number(row[dInfo.col]);
@@ -1235,7 +1232,8 @@
           limit,
           invLimit,
           interval,
-          dayVisits
+          dayVisits,
+          activeInputMode: 1 // По умолчанию активен режим обычного визита (1); переключается на 2 по клику на «Инв»
         });
       }
 
@@ -1253,12 +1251,6 @@
       startScreen.classList.add("hidden");
       workspace.classList.add("visible");
       bottomIslandWrapper.style.display = "block";
-
-      // Информируем о распознанной структуре файла
-      const modeLabel = schema.hasInventoryColumn
-        ? `Лист «${schema.sheetName}»: распознаны визиты (1) и инвентаризации (2)`
-        : `Лист «${schema.sheetName}»: стандартный режим визитов (1)`;
-      showToast(modeLabel);
 
       updateIslandUI();
       renderWorkspace();
@@ -1297,13 +1289,11 @@
       btnStore.classList.toggle("active-pill", Boolean(state.selectedStoreKey));
     }
 
-    // Запись в Excel в точном соответствии с автоопределённой схемой файла
     function syncRecordToSheet(record) {
       if (!state.workbook || !state.sheetName || !state.schema) return;
       const ws = state.workbook.Sheets[state.sheetName];
       const { primaryDateCols, zeroFillBlocks } = state.schema;
 
-      // 1. Основной блок календаря: пишем код визита (1/2/3/4) или оставляем строго пустым (без 0)
       for (const dInfo of primaryDateCols) {
         const cellRef = XLSX.utils.encode_cell({ r: record.rowIndex, c: dInfo.col });
         const visitType = record.dayVisits.get(dInfo.day);
@@ -1314,7 +1304,6 @@
         }
       }
 
-      // 2. Если в загруженном файле были старые дублирующие блоки с явными нулями — синхронизируем и их
       for (const zBlock of zeroFillBlocks) {
         for (const dInfo of zBlock) {
           const cellRef = XLSX.utils.encode_cell({ r: record.rowIndex, c: dInfo.col });
@@ -1324,7 +1313,6 @@
       }
     }
 
-    // Проверка интервала по правилу, определённому из формулы листа
     function checkMinInterval(dayVisitsMap) {
       const sorted = Array.from(dayVisitsMap.keys()).sort((a, b) => a - b);
       if (sorted.length < 2) return null;
@@ -1345,18 +1333,6 @@
       return count;
     }
 
-    // Определяем доступные коды кликов для конкретной строки ТТ на основе схемы файла и значений строки
-    function getAvailableCodesForRecord(record) {
-      const codes = [1];
-      const hasInvInRow = record.invLimit > 0 || Array.from(record.dayVisits.values()).includes(2);
-      if (state.schema?.hasInventoryColumn && hasInvInRow) {
-        codes.push(2);
-      }
-      if (Array.from(record.dayVisits.values()).includes(3)) codes.push(3);
-      if (Array.from(record.dayVisits.values()).includes(4)) codes.push(4);
-      return codes;
-    }
-
     function renderWorkspace() {
       projectsGrid.innerHTML = "";
 
@@ -1367,8 +1343,7 @@
       const storeProjects = state.records.filter(r => r.storeKey === state.selectedStoreKey);
 
       storeProjects.forEach((record) => {
-        const availableCodes = getAvailableCodesForRecord(record);
-        const supportsInventory = availableCodes.includes(2);
+        const hasInvCapability = state.schema?.hasInventoryColumn || record.invLimit > 0 || getInventoryCount(record.dayVisits) > 0;
 
         const col = document.createElement("div");
         col.className = "project-column";
@@ -1384,6 +1359,7 @@
         const card = document.createElement("div");
         card.className = "calendar-card";
 
+        // Золотистая шапка с названием месяца и раздельными кнопками-счётчиками «Инв 0/0» и «Визит 0/0»
         const headerPill = document.createElement("div");
         headerPill.className = "calendar-header-pill";
 
@@ -1395,18 +1371,29 @@
         limitsGroup.className = "cal-limits-group";
 
         const invCount = getInventoryCount(record.dayVisits);
-        if (supportsInventory || invCount > 0) {
-          const invSpan = document.createElement("span");
-          invSpan.className = "cal-inv-badge";
-          invSpan.textContent = `Инв: ${invCount}/${record.invLimit}`;
-          limitsGroup.appendChild(invSpan);
+        if (hasInvCapability) {
+          const invBtn = document.createElement("button");
+          invBtn.type = "button";
+          invBtn.className = "mode-pill-btn" + (record.activeInputMode === 2 ? " active-inv" : "");
+          invBtn.textContent = `Инв: ${invCount}/${record.invLimit}`;
+          invBtn.title = "Выбрать режим расстановки инвентаризаций (2)";
+          invBtn.addEventListener("click", () => {
+            record.activeInputMode = 2;
+            renderWorkspace();
+          });
+          limitsGroup.appendChild(invBtn);
         }
 
-        const limitSpan = document.createElement("span");
-        limitSpan.className = "cal-limit-badge";
-        const count = record.dayVisits.size;
-        limitSpan.textContent = `${count} / ${record.limit}`;
-        limitsGroup.appendChild(limitSpan);
+        const visitBtn = document.createElement("button");
+        visitBtn.type = "button";
+        visitBtn.className = "mode-pill-btn" + (record.activeInputMode === 1 ? " active-visit" : "");
+        visitBtn.textContent = `Визит ${record.dayVisits.size}/${record.limit}`;
+        visitBtn.title = "Выбрать режим расстановки обычных визитов (1)";
+        visitBtn.addEventListener("click", () => {
+          record.activeInputMode = 1;
+          renderWorkspace();
+        });
+        limitsGroup.appendChild(visitBtn);
 
         headerPill.appendChild(monthSpan);
         headerPill.appendChild(limitsGroup);
@@ -1453,15 +1440,14 @@
 
           btn.addEventListener("click", () => {
             const current = record.dayVisits.get(day) || 0;
-            if (current === 0) {
-              record.dayVisits.set(day, availableCodes[0]);
+            const targetMode = record.activeInputMode || 1;
+
+            if (current === targetMode) {
+              // Повторный клик по дню с тем же типом снимает отметку
+              record.dayVisits.delete(day);
             } else {
-              const idx = availableCodes.indexOf(current);
-              if (idx !== -1 && idx + 1 < availableCodes.length) {
-                record.dayVisits.set(day, availableCodes[idx + 1]);
-              } else {
-                record.dayVisits.delete(day);
-              }
+              // Ставим выбранный в шапке тип (1 — визит или 2 — инвентаризация)
+              record.dayVisits.set(day, targetMode);
             }
             syncRecordToSheet(record);
             renderWorkspace();
@@ -1485,13 +1471,6 @@
           card.appendChild(notice);
         }
 
-        if (supportsInventory) {
-          const hint = document.createElement("div");
-          hint.className = "inv-hint";
-          hint.textContent = "1 клик — визит (1) • 2 клика — инвентаризация (2)";
-          card.appendChild(hint);
-        }
-
         shell.appendChild(card);
         col.appendChild(shell);
         projectsGrid.appendChild(col);
@@ -1507,6 +1486,11 @@
       popoverSearch.value = "";
       popoverSearch.placeholder = "Поиск";
       popoverTitle.textContent = type === "employee" ? "Сотрудник" : "Его магазин";
+
+      // Позиционируем в левом углу для «Сотрудника», в правом углу для «Его магазина»
+      popoverMenu.classList.remove("align-left", "align-right");
+      popoverMenu.classList.add(type === "employee" ? "align-left" : "align-right");
+
       popoverMenu.classList.add("open");
       renderPopoverList("");
       setTimeout(() => popoverSearch.focus(), 50);
@@ -1565,7 +1549,6 @@
 
           const item = document.createElement("button");
           item.type = "button";
-          item.style.borderRadius = "22px";
           item.className = "popover-item" + (state.selectedStoreKey === st.storeKey ? " selected" : "");
           item.innerHTML = `
             <div>
