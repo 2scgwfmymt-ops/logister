@@ -1003,6 +1003,22 @@
       "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
     ];
 
+    const MONTH_STEMS_RU = [
+      { stem: "январ", month: 0 },
+      { stem: "феврал", month: 1 },
+      { stem: "март", month: 2 },
+      { stem: "апрел", month: 3 },
+      { stem: "май", month: 4 },
+      { stem: "мая", month: 4 },
+      { stem: "июн", month: 5 },
+      { stem: "июл", month: 6 },
+      { stem: "август", month: 7 },
+      { stem: "сентябр", month: 8 },
+      { stem: "октябр", month: 9 },
+      { stem: "ноябр", month: 10 },
+      { stem: "декабр", month: 11 }
+    ];
+
     const state = {
       originalBuffer: null,
       originalMimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1108,9 +1124,38 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function detectMonthFromHeaders(headers, sheetName) {
+      const texts = [...(headers || []), sheetName || ""];
+      for (const raw of texts) {
+        if (typeof raw !== "string") continue;
+        const low = raw.toLowerCase();
+        for (const item of MONTH_STEMS_RU) {
+          if (low.includes(item.stem)) {
+            return item.month;
+          }
+        }
+      }
+      return null;
+    }
+
+    function resolveSmartYear(targetMonth, yearFromFile) {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth();
+
+      if (targetMonth < currentMonth && (currentMonth - targetMonth) >= 6) {
+        return currentYear + 1;
+      }
+      if (typeof yearFromFile === "number" && yearFromFile >= 2020 && yearFromFile <= 2100) {
+        return yearFromFile;
+      }
+      return currentYear;
+    }
+
     function parsePossibleDate(val) {
       if (val instanceof Date && !isNaN(val)) {
-        return val;
+        const safe = new Date(val.getTime() + 12 * 3600 * 1000);
+        return new Date(Date.UTC(safe.getUTCFullYear(), safe.getUTCMonth(), safe.getUTCDate()));
       }
       if (typeof val === "number" && val > 40000 && val < 65000) {
         const utcDays = Math.floor(val - 25569);
@@ -1120,22 +1165,17 @@
         const trimmed = val.trim();
         const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (isoMatch) {
-          return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+          return new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])));
         }
         const ruMatch = trimmed.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);
         if (ruMatch) {
           const y = ruMatch[3].length === 2 ? 2000 + Number(ruMatch[3]) : Number(ruMatch[3]);
-          return new Date(y, Number(ruMatch[2]) - 1, Number(ruMatch[1]));
+          return new Date(Date.UTC(y, Number(ruMatch[2]) - 1, Number(ruMatch[1])));
         }
       }
       return null;
     }
 
-    /**
-     * Универсальный детектор структуры файла:
-     * распознаёт как многострочные шаблоны с датами над заголовками,
-     * так и простые таблицы с датами прямо в строке заголовков.
-     */
     function detectWorkbookSchema(wb) {
       let bestSheetName = wb.SheetNames[0];
       let bestScore = -1;
@@ -1243,7 +1283,6 @@
         ])
       };
 
-      // Ищем строку, где реально расположены даты (выше, в самой строке заголовков или ниже)
       const candidateRows = [];
       if (headerRowIdx > 0) candidateRows.push(headerRowIdx - 1);
       candidateRows.push(headerRowIdx);
@@ -1298,18 +1337,24 @@
       if (curBlock.length > 0) allBlocks.push(curBlock);
 
       const primaryRawBlock = allBlocks.find(b => !b[0].isFormulaDuplicate) || allBlocks[0] || [];
-      const firstValidDateObj = primaryRawBlock.find(x => x.date)?.date || new Date(2026, 11, 1);
-      const baseYear = firstValidDateObj.getFullYear();
-      const baseMonth = firstValidDateObj.getMonth();
+      const firstValidDateObj = primaryRawBlock.find(x => x.date)?.date || null;
+      const monthFromHeader = detectMonthFromHeaders(headers, bestSheetName);
+
+      const baseMonth = monthFromHeader !== null
+        ? monthFromHeader
+        : (firstValidDateObj ? firstValidDateObj.getUTCMonth() : new Date().getMonth());
+
+      const fileYear = firstValidDateObj ? firstValidDateObj.getUTCFullYear() : null;
+      const baseYear = resolveSmartYear(baseMonth, fileYear);
 
       const primaryDateCols = primaryRawBlock.map((item, idx) => {
-        const d = item.date || new Date(baseYear, baseMonth, idx + 1);
+        const d = item.date || new Date(Date.UTC(baseYear, baseMonth, idx + 1));
         return {
           col: item.col,
-          day: d.getDate(),
-          month: d.getMonth(),
-          year: d.getFullYear(),
-          weekday: (d.getDay() + 6) % 7
+          day: d.getUTCDate(),
+          month: baseMonth,
+          year: baseYear,
+          weekday: (new Date(Date.UTC(baseYear, baseMonth, d.getUTCDate())).getUTCDay() + 6) % 7
         };
       });
 
@@ -1361,8 +1406,8 @@
       const ws = wb.Sheets[schema.sheetName];
       const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
 
-      const daysInMonth = new Date(schema.year, schema.month + 1, 0).getDate();
-      const firstWeekdayMon0 = (new Date(schema.year, schema.month, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(Date.UTC(schema.year, schema.month + 1, 0)).getUTCDate();
+      const firstWeekdayMon0 = (new Date(Date.UTC(schema.year, schema.month, 1)).getUTCDay() + 6) % 7;
 
       state.monthInfo = {
         year: schema.year,
@@ -1587,7 +1632,7 @@
 
         const monthSpan = document.createElement("span");
         monthSpan.className = "cal-month-title";
-        monthSpan.textContent = state.monthInfo.monthName;
+        monthSpan.textContent = `${state.monthInfo.monthName} ${state.monthInfo.year}`;
 
         const limitsGroup = document.createElement("div");
         limitsGroup.className = "cal-limits-group";
