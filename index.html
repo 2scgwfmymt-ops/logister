@@ -25,6 +25,7 @@
       --project-red-glow: rgba(181, 25, 12, 0.45);
       --selected-blue: #1668dc;
       --inventory-amber: #d97706;
+      --inventory-amber-top: #f59e0b;
       --ir-purple: #7c3aed;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -91,7 +92,6 @@
       font-size: 18px;
       font-weight: 400;
       cursor: pointer;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
       transition: transform 0.18s ease, background-color 0.2s ease;
       touch-action: manipulation;
     }
@@ -187,7 +187,6 @@
       font-size: 16px;
       font-weight: 400;
       line-height: 1.22;
-      box-shadow: 0 10px 24px var(--project-red-glow);
       margin-bottom: 24px;
       word-break: break-word;
       user-select: none;
@@ -196,19 +195,6 @@
     .calendar-shell {
       width: 100%;
       position: relative;
-      padding-bottom: 18px;
-    }
-
-    .calendar-reflection {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      bottom: 0;
-      height: 26px;
-      border-radius: 0 0 28px 28px;
-      background: linear-gradient(180deg, rgba(5, 5, 5, 0.34) 0%, rgba(5, 5, 5, 0) 100%);
-      pointer-events: none;
-      z-index: 0;
     }
 
     .calendar-card {
@@ -216,7 +202,6 @@
       background-color: var(--island-black);
       border-radius: 28px;
       padding: 14px 14px 18px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52);
       color: #ffffff;
       position: relative;
       z-index: 1;
@@ -225,37 +210,36 @@
     .calendar-header-pill {
       background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       border-radius: 999px;
-      padding: 6px 8px 6px 8px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       margin-bottom: 16px;
-      box-shadow: 0 6px 16px rgba(140, 112, 38, 0.35);
       position: relative;
     }
 
-    /* Пилюля-селектор месяца в шапке календаря */
+    /* Пилюля-селектор месяца: яркий оранжевый без обводки */
     .month-selector-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(5, 5, 5, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
+      border: none;
       color: #ffffff;
       font-size: 13px;
       font-weight: 700;
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
       touch-action: manipulation;
-      transition: background-color 0.15s ease, transform 0.1s ease;
+      transition: filter 0.15s ease, transform 0.1s ease;
     }
 
     @media (hover: hover) and (pointer: fine) {
       .month-selector-btn:hover {
-        background: rgba(5, 5, 5, 0.44);
+        filter: brightness(1.08);
       }
     }
 
@@ -285,10 +269,9 @@
       background: rgba(13, 13, 13, 0.96);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: none;
       border-radius: 20px;
       padding: 10px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
       z-index: 25;
       display: none;
     }
@@ -324,8 +307,8 @@
     }
 
     .month-option.active {
-      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
-      color: #f8fafc;
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
+      color: #ffffff;
       font-weight: 700;
     }
 
@@ -335,42 +318,28 @@
       gap: 6px;
     }
 
-    .mode-pill-btn {
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(5, 5, 5, 0.34);
-      color: rgba(255, 255, 255, 0.88);
+    /* Показатели Инв и Визит — без обводки и некликабельные */
+    .mode-pill-badge {
+      border: none;
+      color: #ffffff;
       font-size: 12px;
       font-weight: 700;
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
-      cursor: pointer;
       white-space: nowrap;
-      touch-action: manipulation;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+      user-select: none;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-      .mode-pill-btn:hover {
-        background: rgba(5, 5, 5, 0.52);
-      }
+    .mode-pill-badge.badge-inv {
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
     }
 
-    .mode-pill-btn:active {
-      transform: scale(0.95);
-    }
-
-    .mode-pill-btn.active-visit {
+    .mode-pill-badge.badge-visit {
       background: var(--selected-blue);
-      border-color: rgba(255, 255, 255, 0.7);
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(22, 104, 220, 0.65);
-    }
-
-    .mode-pill-btn.active-inv {
-      background: var(--inventory-amber);
-      border-color: rgba(255, 255, 255, 0.7);
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.65);
     }
 
     .weekdays-row {
@@ -437,19 +406,16 @@
     .day-cell.selected {
       background-color: var(--selected-blue);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(22, 104, 220, 0.58);
     }
 
     .day-cell.inventory {
-      background: linear-gradient(180deg, #f59e0b 0%, var(--inventory-amber) 100%);
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.62);
     }
 
     .day-cell.ir-visit {
       background: linear-gradient(180deg, #8b5cf6 0%, var(--ir-purple) 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.62);
     }
 
     .day-cell[data-code]::after {
@@ -470,20 +436,22 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
     }
 
+    /* Показатель интервала — синий цвет как у «Визит» */
     .interval-notice {
       margin-top: 12px;
       padding: 8px 12px;
       border-radius: 999px;
       font-size: 12px;
+      font-weight: 700;
       text-align: center;
-      background-color: rgba(255, 255, 255, 0.07);
-      color: rgba(255, 255, 255, 0.72);
+      background-color: var(--selected-blue);
+      color: #ffffff;
       user-select: none;
     }
 
     .interval-notice.warn {
-      background-color: rgba(217, 119, 6, 0.25);
-      color: #fcd34d;
+      background-color: var(--inventory-amber);
+      color: #ffffff;
     }
 
     .bottom-island-wrapper {
@@ -494,19 +462,6 @@
       z-index: 40;
       width: max-content;
       max-width: calc(100vw - 24px);
-      padding-bottom: 14px;
-    }
-
-    .island-reflection {
-      position: absolute;
-      left: 12px;
-      right: 12px;
-      bottom: 0;
-      height: 22px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(5, 5, 5, 0.42) 0%, rgba(5, 5, 5, 0) 100%);
-      pointer-events: none;
-      z-index: 0;
     }
 
     .bottom-island {
@@ -516,7 +471,6 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
       position: relative;
       z-index: 1;
     }
@@ -551,9 +505,6 @@
     .island-btn.active-pill {
       background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       color: #f8fafc;
-      box-shadow:
-        0 6px 16px rgba(140, 112, 38, 0.55),
-        inset 0 1px 1px rgba(255, 255, 255, 0.25);
     }
 
     .island-divider {
@@ -597,7 +548,6 @@
       background-color: var(--island-black);
       border-radius: 26px;
       padding: 16px 0 12px;
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.78);
       z-index: 45;
       display: none;
       flex-direction: column;
@@ -764,7 +714,6 @@
       max-height: 85vh;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75);
       overflow: hidden;
     }
 
@@ -826,7 +775,6 @@
       width: 300px;
       background: #0d0d0d;
       border-radius: 18px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
       overflow: hidden;
       display: none;
       flex-direction: column;
@@ -958,7 +906,6 @@
       padding: 12px 20px;
       border-radius: 999px;
       font-size: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       z-index: 90;
       opacity: 0;
       transform: translateY(-12px);
@@ -1041,7 +988,6 @@
       <div class="island-divider"></div>
       <button class="island-btn" id="btnViewAP">Посмотреть АП</button>
     </nav>
-    <div class="island-reflection"></div>
   </div>
 
   <div class="modal-backdrop" id="previewModal">
@@ -1582,8 +1528,7 @@
           limit,
           invLimit,
           interval,
-          dayVisits,
-          activeInputMode: 1
+          dayVisits
         });
       }
 
@@ -1661,17 +1606,15 @@
     }
 
     function updateCardUI(record, elements) {
-      const { invBtn, visitBtn, dayButtons, intervalNotice } = elements;
+      const { invBadge, visitBadge, dayButtons, intervalNotice } = elements;
 
-      if (invBtn) {
+      if (invBadge) {
         const invCount = getInventoryCount(record.dayVisits);
-        invBtn.textContent = `Инв: ${invCount}/${record.invLimit}`;
-        invBtn.classList.toggle("active-inv", record.activeInputMode === 2);
+        invBadge.textContent = `Инв: ${invCount}/${record.invLimit}`;
       }
 
-      if (visitBtn) {
-        visitBtn.textContent = `Визит ${record.dayVisits.size}/${record.limit}`;
-        visitBtn.classList.toggle("active-visit", record.activeInputMode === 1);
+      if (visitBadge) {
+        visitBadge.textContent = `Визит ${record.dayVisits.size}/${record.limit}`;
       }
 
       dayButtons.forEach(({ btn, day, isWeekend }) => {
@@ -1714,13 +1657,10 @@
 
       storeProjects.forEach((record) => {
         const hasInvCapability = state.schema?.hasInventoryColumn || record.invLimit > 0 || getInventoryCount(record.dayVisits) > 0;
-        if (!hasInvCapability) {
-          record.activeInputMode = 1;
-        }
 
         const uiRefs = {
-          invBtn: null,
-          visitBtn: null,
+          invBadge: null,
+          visitBadge: null,
           dayButtons: [],
           intervalNotice: null
         };
@@ -1742,7 +1682,6 @@
         const headerPill = document.createElement("div");
         headerPill.className = "calendar-header-pill";
 
-        // Кнопка-пилюля выбора месяца + выпадающее меню
         const monthSelectorBtn = document.createElement("button");
         monthSelectorBtn.type = "button";
         monthSelectorBtn.className = "month-selector-btn";
@@ -1789,26 +1728,16 @@
         limitsGroup.className = "cal-limits-group";
 
         if (hasInvCapability) {
-          const invBtn = document.createElement("button");
-          invBtn.type = "button";
-          invBtn.className = "mode-pill-btn";
-          invBtn.addEventListener("click", () => {
-            record.activeInputMode = 2;
-            updateCardUI(record, uiRefs);
-          });
-          limitsGroup.appendChild(invBtn);
-          uiRefs.invBtn = invBtn;
+          const invBadge = document.createElement("span");
+          invBadge.className = "mode-pill-badge badge-inv";
+          limitsGroup.appendChild(invBadge);
+          uiRefs.invBadge = invBadge;
         }
 
-        const visitBtn = document.createElement("button");
-        visitBtn.type = "button";
-        visitBtn.className = "mode-pill-btn";
-        visitBtn.addEventListener("click", () => {
-          record.activeInputMode = 1;
-          updateCardUI(record, uiRefs);
-        });
-        limitsGroup.appendChild(visitBtn);
-        uiRefs.visitBtn = visitBtn;
+        const visitBadge = document.createElement("span");
+        visitBadge.className = "mode-pill-badge badge-visit";
+        limitsGroup.appendChild(visitBadge);
+        uiRefs.visitBadge = visitBadge;
 
         headerPill.appendChild(monthSelectorBtn);
         headerPill.appendChild(limitsGroup);
@@ -1845,12 +1774,10 @@
 
           btn.addEventListener("click", () => {
             const current = record.dayVisits.get(day) || 0;
-            const targetMode = record.activeInputMode || 1;
-
-            if (current === targetMode) {
+            if (current === 1) {
               record.dayVisits.delete(day);
             } else {
-              record.dayVisits.set(day, targetMode);
+              record.dayVisits.set(day, 1);
             }
             updateCardUI(record, uiRefs);
           });
@@ -1871,11 +1798,6 @@
         updateCardUI(record, uiRefs);
 
         shell.appendChild(card);
-
-        const reflection = document.createElement("div");
-        reflection.className = "calendar-reflection";
-        shell.appendChild(reflection);
-
         col.appendChild(shell);
         projectsGrid.appendChild(col);
       });
