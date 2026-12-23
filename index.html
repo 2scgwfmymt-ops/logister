@@ -225,28 +225,114 @@
     .calendar-header-pill {
       background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
       border-radius: 999px;
-      padding: 8px 12px 8px 16px;
+      padding: 6px 8px 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 16px;
       box-shadow: 0 6px 16px rgba(140, 112, 38, 0.35);
+      position: relative;
     }
 
-    .cal-month-title {
-      font-size: 14px;
-      font-weight: 700;
+    /* Пилюля-селектор месяца в шапке календаря */
+    .month-selector-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(5, 5, 5, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      text-transform: capitalize;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
       white-space: nowrap;
-      user-select: none;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .month-selector-btn:hover {
+        background: rgba(5, 5, 5, 0.44);
+      }
+    }
+
+    .month-selector-btn:active {
+      transform: scale(0.96);
+    }
+
+    .month-selector-btn .dropdown-arrow {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .month-selector-btn[aria-expanded="true"] .dropdown-arrow {
+      transform: rotate(180deg);
+    }
+
+    .month-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: rgba(13, 13, 13, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
+      z-index: 25;
+      display: none;
+    }
+
+    .month-dropdown.open {
+      display: block;
+    }
+
+    .month-dropdown-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+
+    .month-option {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.86);
+      padding: 9px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .month-option:not(.active):hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    .month-option.active {
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
+      color: #f8fafc;
+      font-weight: 700;
     }
 
     .cal-limits-group {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 6px;
     }
 
     .mode-pill-btn {
@@ -1077,6 +1163,32 @@
       return text.length > maxLen ? text.slice(0, maxLen).trim() + ".." : text;
     }
 
+    function closeAllMonthDropdowns() {
+      document.querySelectorAll(".month-dropdown.open").forEach(el => el.classList.remove("open"));
+      document.querySelectorAll(".month-selector-btn[aria-expanded='true']").forEach(btn => btn.setAttribute("aria-expanded", "false"));
+    }
+
+    function applySelectedMonth(newMonthIndex) {
+      const targetYear = resolveSmartYear(newMonthIndex, null);
+      const daysInMonth = new Date(Date.UTC(targetYear, newMonthIndex + 1, 0)).getUTCDate();
+      const firstWeekdayMon0 = (new Date(Date.UTC(targetYear, newMonthIndex, 1)).getUTCDay() + 6) % 7;
+
+      state.monthInfo = {
+        year: targetYear,
+        month: newMonthIndex,
+        monthName: MONTHS_RU[newMonthIndex],
+        daysInMonth,
+        firstWeekdayMon0
+      };
+
+      if (state.schema) {
+        state.schema.year = targetYear;
+        state.schema.month = newMonthIndex;
+      }
+
+      renderWorkspace();
+    }
+
     uploadBtn.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) {
@@ -1630,9 +1742,48 @@
         const headerPill = document.createElement("div");
         headerPill.className = "calendar-header-pill";
 
-        const monthSpan = document.createElement("span");
-        monthSpan.className = "cal-month-title";
-        monthSpan.textContent = `${state.monthInfo.monthName} ${state.monthInfo.year}`;
+        // Кнопка-пилюля выбора месяца + выпадающее меню
+        const monthSelectorBtn = document.createElement("button");
+        monthSelectorBtn.type = "button";
+        monthSelectorBtn.className = "month-selector-btn";
+        monthSelectorBtn.setAttribute("aria-haspopup", "true");
+        monthSelectorBtn.setAttribute("aria-expanded", "false");
+        monthSelectorBtn.innerHTML = `
+          <span>${state.monthInfo.monthName} ${state.monthInfo.year}</span>
+          <svg class="dropdown-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        `;
+
+        const monthDropdown = document.createElement("div");
+        monthDropdown.className = "month-dropdown";
+        const monthGrid = document.createElement("div");
+        monthGrid.className = "month-dropdown-grid";
+
+        MONTHS_RU.forEach((mName, mIdx) => {
+          const mBtn = document.createElement("button");
+          mBtn.type = "button";
+          mBtn.className = "month-option" + (mIdx === state.monthInfo.month ? " active" : "");
+          mBtn.textContent = mName;
+          mBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            closeAllMonthDropdowns();
+            applySelectedMonth(mIdx);
+          });
+          monthGrid.appendChild(mBtn);
+        });
+
+        monthDropdown.appendChild(monthGrid);
+
+        monthSelectorBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = monthDropdown.classList.contains("open");
+          closeAllMonthDropdowns();
+          if (!isOpen) {
+            monthDropdown.classList.add("open");
+            monthSelectorBtn.setAttribute("aria-expanded", "true");
+          }
+        });
 
         const limitsGroup = document.createElement("div");
         limitsGroup.className = "cal-limits-group";
@@ -1659,8 +1810,9 @@
         limitsGroup.appendChild(visitBtn);
         uiRefs.visitBtn = visitBtn;
 
-        headerPill.appendChild(monthSpan);
+        headerPill.appendChild(monthSelectorBtn);
         headerPill.appendChild(limitsGroup);
+        headerPill.appendChild(monthDropdown);
         card.appendChild(headerPill);
 
         const weekdaysRow = document.createElement("div");
@@ -1838,6 +1990,7 @@
       ) {
         filterDropdown.classList.remove("open");
       }
+      closeAllMonthDropdowns();
     });
 
     async function exportOriginalWithUpdates(prefix = "") {
@@ -2078,6 +2231,7 @@
 
     btnViewAP.addEventListener("click", () => {
       closePopover();
+      closeAllMonthDropdowns();
       filterDropdown.classList.remove("open");
       renderPreviewModal();
       previewModal.classList.add("open");
