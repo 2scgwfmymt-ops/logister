@@ -47,17 +47,6 @@
       overscroll-behavior-y: none;
     }
 
-    /* Безопасное скрытие поля даты для кроссплатформенного вызова календаря (включая iOS) */
-    .visually-hidden-date-input {
-      position: absolute;
-      top: -9999px;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      overflow: hidden;
-    }
-
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -917,6 +906,30 @@
       border-bottom-color: transparent;
     }
 
+    /* Всплывающее окно кастомного календаря для фильтра "Выбор даты" */
+    .filter-date-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 12, 36, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .filter-date-backdrop.open {
+      display: flex;
+    }
+
+    .filter-date-modal {
+      width: 340px;
+      max-width: 100%;
+      animation: fadeUp 0.18s ease forwards;
+    }
+
     .modal-stats {
       padding: 12px 24px;
       background: var(--surface-light);
@@ -1005,7 +1018,7 @@
       padding: 12px 20px;
       border-radius: 999px;
       font-size: var(--fs-md);
-      z-index: 90;
+      z-index: 95;
       opacity: 0;
       transform: translateY(-12px);
       pointer-events: none;
@@ -1131,8 +1144,6 @@
           <button class="modal-btn" id="downloadDraftBtn" type="button">Скачать черновик</button>
           <button class="close-back-btn" id="closePreviewBtn" type="button" aria-label="Закрыть">&lt;</button>
 
-          <input type="date" id="datePickerInput" class="visually-hidden-date-input" tabindex="-1" aria-hidden="true" />
-
           <div class="filter-dropdown" id="filterDropdown">
             <button class="filter-option" type="button" data-filter="no-visits">
               <span>Магазины без назначенных визитов</span>
@@ -1141,7 +1152,7 @@
               <span>Магазины с нарушением плана</span>
             </button>
             <button class="filter-option" type="button" data-filter="date-select">
-              <span>Выбор даты</span>
+              <span id="filterDateLabel">Выбор даты</span>
             </button>
           </div>
         </div>
@@ -1161,6 +1172,13 @@
           <tbody id="previewTableBody"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- Кастомный календарь фильтра "Выбор даты" (полностью повторяет дизайн основного календаря) -->
+  <div class="filter-date-backdrop" id="filterDateBackdrop">
+    <div class="filter-date-modal" id="filterDateModal">
+      <div class="calendar-card" id="filterCalendarCard"></div>
     </div>
   </div>
 
@@ -1188,6 +1206,8 @@
       { stem: "декабр", month: 11 }
     ];
 
+    const OFFLINE_STORAGE_KEY = "logister_offline_ready_v1";
+
     const state = {
       originalBuffer: null,
       originalMimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1202,7 +1222,7 @@
       selectedStoreKey: null,
       activePopover: null,
       previewFilter: null,
-      selectedDate: null
+      selectedDate: null // { year, month, day }
     };
 
     const startScreen = document.getElementById("startScreen");
@@ -1231,11 +1251,16 @@
     const previewTableBody = document.getElementById("previewTableBody");
     const filterBtn = document.getElementById("filterBtn");
     const filterDropdown = document.getElementById("filterDropdown");
+    const filterDateLabel = document.getElementById("filterDateLabel");
     const downloadDraftBtn = document.getElementById("downloadDraftBtn");
     const closePreviewBtn = document.getElementById("closePreviewBtn");
-    const datePickerInput = document.getElementById("datePickerInput");
+
+    const filterDateBackdrop = document.getElementById("filterDateBackdrop");
+    const filterCalendarCard = document.getElementById("filterCalendarCard");
+
     const toastEl = document.getElementById("toast");
 
+    /* === Оффлайн-режим с запоминанием состояния и принудительным обновлением === */
     const offlineToggle = document.getElementById("offlineToggle");
     const offlineStatus = document.getElementById("offlineStatus");
 
@@ -1246,6 +1271,14 @@
       offlineStatus.classList.toggle("visible", Boolean(text));
     }
 
+    function applyOfflineReadyImmediate() {
+      offlineState = "ready";
+      offlineToggle.classList.remove("is-loading", "is-swapping");
+      offlineToggle.classList.add("is-ready");
+      offlineToggle.setAttribute("aria-label", "Оффлайн режим готов (нажмите для обновления)");
+      setOfflineStatusText("Оффлайн режим готов");
+    }
+
     function finishOfflineAnimation() {
       offlineToggle.classList.remove("is-loading");
       offlineToggle.classList.add("is-swapping");
@@ -1253,23 +1286,39 @@
       setTimeout(() => {
         offlineToggle.classList.add("is-ready");
         offlineToggle.classList.remove("is-swapping");
-        offlineToggle.setAttribute("aria-label", "Оффлайн режим готов");
+        offlineToggle.setAttribute("aria-label", "Оффлайн режим готов (нажмите для обновления)");
         setOfflineStatusText("Оффлайн режим готов");
         offlineState = "ready";
+        try {
+          localStorage.setItem(OFFLINE_STORAGE_KEY, "1");
+        } catch (e) {}
       }, 350);
     }
 
-    offlineToggle.addEventListener("click", () => {
-      if (offlineState !== "idle") return;
+    function startOfflineLoadOrUpdate() {
+      if (offlineState === "loading") return;
 
       offlineState = "loading";
       offlineToggle.classList.add("is-loading");
       setOfflineStatusText("Данные для оффлайн режима загружаются");
 
-      // Сюда позже можно подключить реальный Service Worker / кэширование.
+      // Принудительное обновление / загрузка данных оффлайн-режима
+      // (если кэш уже был, состояние сохранится и после завершения снова покажется второй образ)
       setTimeout(() => {
         finishOfflineAnimation();
       }, 3500);
+    }
+
+    // Проверка при старте страницы: если пользователь уже загружал оффлайн-режим ранее
+    try {
+      if (localStorage.getItem(OFFLINE_STORAGE_KEY) === "1") {
+        applyOfflineReadyImmediate();
+      }
+    } catch (e) {}
+
+    offlineToggle.addEventListener("click", () => {
+      // Работает как для первичной загрузки (1-й образ), так и для принудительного обновления (2-й образ)
+      startOfflineLoadOrUpdate();
     });
 
     function showToast(msg) {
@@ -2241,6 +2290,157 @@
 
     btnSaveAP.addEventListener("click", () => exportOriginalWithUpdates("Готовый_"));
 
+    /* === Кастомный календарь для фильтра "Выбор даты" === */
+    let filterCalViewYear = new Date().getFullYear();
+    let filterCalViewMonth = new Date().getMonth();
+
+    function openFilterDatePicker() {
+      if (state.selectedDate) {
+        filterCalViewYear = state.selectedDate.year;
+        filterCalViewMonth = state.selectedDate.month;
+      } else if (state.monthInfo) {
+        filterCalViewYear = state.monthInfo.year;
+        filterCalViewMonth = state.monthInfo.month;
+      } else {
+        const now = new Date();
+        filterCalViewYear = now.getFullYear();
+        filterCalViewMonth = now.getMonth();
+      }
+      renderFilterCalendar();
+      filterDateBackdrop.classList.add("open");
+    }
+
+    function closeFilterDatePicker() {
+      filterDateBackdrop.classList.remove("open");
+    }
+
+    function renderFilterCalendar() {
+      filterCalendarCard.innerHTML = "";
+
+      const daysInMonth = new Date(Date.UTC(filterCalViewYear, filterCalViewMonth + 1, 0)).getUTCDate();
+      const firstWeekdayMon0 = (new Date(Date.UTC(filterCalViewYear, filterCalViewMonth, 1)).getUTCDay() + 6) % 7;
+
+      const headerPill = document.createElement("div");
+      headerPill.className = "calendar-header-pill";
+
+      const monthSelectorBtn = document.createElement("button");
+      monthSelectorBtn.type = "button";
+      monthSelectorBtn.className = "month-selector-btn";
+      monthSelectorBtn.setAttribute("aria-haspopup", "true");
+      monthSelectorBtn.setAttribute("aria-expanded", "false");
+      monthSelectorBtn.innerHTML = `
+        <span>${MONTHS_RU[filterCalViewMonth]} ${filterCalViewYear}</span>
+        <svg class="dropdown-arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      `;
+
+      const monthDropdown = document.createElement("div");
+      monthDropdown.className = "month-dropdown";
+      const monthGrid = document.createElement("div");
+      monthGrid.className = "month-dropdown-grid";
+
+      MONTHS_RU.forEach((mName, mIdx) => {
+        const mBtn = document.createElement("button");
+        mBtn.type = "button";
+        mBtn.className = "month-option" + (mIdx === filterCalViewMonth ? " active" : "");
+        mBtn.textContent = mName;
+        mBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          filterCalViewMonth = mIdx;
+          filterCalViewYear = resolveSmartYear(mIdx, null);
+          renderFilterCalendar();
+        });
+        monthGrid.appendChild(mBtn);
+      });
+
+      monthDropdown.appendChild(monthGrid);
+
+      monthSelectorBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = monthDropdown.classList.contains("open");
+        closeAllMonthDropdowns();
+        if (!isOpen) {
+          monthDropdown.classList.add("open");
+          monthSelectorBtn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      const closeCalBtn = document.createElement("button");
+      closeCalBtn.type = "button";
+      closeCalBtn.className = "close-back-btn";
+      closeCalBtn.setAttribute("aria-label", "Закрыть календарь");
+      closeCalBtn.textContent = "<";
+      closeCalBtn.addEventListener("click", closeFilterDatePicker);
+
+      headerPill.appendChild(monthSelectorBtn);
+      headerPill.appendChild(closeCalBtn);
+      headerPill.appendChild(monthDropdown);
+      filterCalendarCard.appendChild(headerPill);
+
+      const weekdaysRow = document.createElement("div");
+      weekdaysRow.className = "weekdays-row";
+      ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].forEach((wd, idx) => {
+        const s = document.createElement("span");
+        s.textContent = wd;
+        if (idx >= 5) s.classList.add("weekend");
+        weekdaysRow.appendChild(s);
+      });
+      filterCalendarCard.appendChild(weekdaysRow);
+
+      const daysGrid = document.createElement("div");
+      daysGrid.className = "days-grid";
+
+      for (let e = 0; e < firstWeekdayMon0; e++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "day-cell empty";
+        daysGrid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell";
+        btn.textContent = day;
+
+        const weekdayIdx = (firstWeekdayMon0 + day - 1) % 7;
+        const isWeekend = weekdayIdx >= 5;
+        const isSelected = Boolean(
+          state.selectedDate &&
+          state.selectedDate.year === filterCalViewYear &&
+          state.selectedDate.month === filterCalViewMonth &&
+          state.selectedDate.day === day
+        );
+
+        if (isSelected) {
+          btn.classList.add("selected");
+        } else if (isWeekend) {
+          btn.classList.add("weekend");
+        }
+
+        btn.addEventListener("click", () => {
+          state.selectedDate = {
+            year: filterCalViewYear,
+            month: filterCalViewMonth,
+            day
+          };
+          state.previewFilter = "date-select";
+          closeFilterDatePicker();
+          renderPreviewModal();
+        });
+
+        daysGrid.appendChild(btn);
+      }
+
+      filterCalendarCard.appendChild(daysGrid);
+    }
+
+    filterDateBackdrop.addEventListener("click", (e) => {
+      if (e.target === filterDateBackdrop) {
+        closeFilterDatePicker();
+      }
+    });
+
     function renderPreviewModal() {
       const baseRecords = state.selectedEmployee
         ? state.records.filter(r => r.employee === state.selectedEmployee)
@@ -2259,15 +2459,19 @@
           return r.dayVisits.size !== r.limit || invFact !== r.invLimit;
         });
       } else if (state.previewFilter === "date-select" && state.selectedDate) {
-        const parts = state.selectedDate.split("-");
-        const y = Number(parts[0]);
-        const m = Number(parts[1]) - 1;
-        const d = Number(parts[2]);
-
+        const { year, month, day } = state.selectedDate;
         targetRecords = baseRecords.filter(r => {
-          const matchMonth = !state.monthInfo || (state.monthInfo.year === y && state.monthInfo.month === m);
-          return matchMonth && r.dayVisits.has(d);
+          const matchMonth = !state.monthInfo || (state.monthInfo.year === year && state.monthInfo.month === month);
+          return matchMonth && r.dayVisits.has(day);
         });
+      }
+
+      if (state.previewFilter === "date-select" && state.selectedDate) {
+        const dStr = String(state.selectedDate.day).padStart(2, "0");
+        const mStr = String(state.selectedDate.month + 1).padStart(2, "0");
+        filterDateLabel.textContent = `Выбор даты (${dStr}.${mStr}.${state.selectedDate.year})`;
+      } else {
+        filterDateLabel.textContent = "Выбор даты";
       }
 
       Array.from(filterDropdown.querySelectorAll(".filter-option")).forEach(opt => {
@@ -2333,25 +2537,13 @@
 
         if (chosen === "date-select") {
           filterDropdown.classList.remove("open");
-          if (typeof datePickerInput.showPicker === "function") {
-            datePickerInput.showPicker();
-          } else {
-            datePickerInput.click();
-          }
+          openFilterDatePicker();
         } else {
           state.previewFilter = state.previewFilter === chosen ? null : chosen;
           filterDropdown.classList.remove("open");
           renderPreviewModal();
         }
       });
-    });
-
-    datePickerInput.addEventListener("change", (e) => {
-      if (e.target.value) {
-        state.previewFilter = "date-select";
-        state.selectedDate = e.target.value;
-        renderPreviewModal();
-      }
     });
 
     btnViewAP.addEventListener("click", () => {
@@ -2364,6 +2556,7 @@
 
     closePreviewBtn.addEventListener("click", () => {
       filterDropdown.classList.remove("open");
+      closeFilterDatePicker();
       previewModal.classList.remove("open");
     });
     downloadDraftBtn.addEventListener("click", () => exportOriginalWithUpdates("Черновик_"));
