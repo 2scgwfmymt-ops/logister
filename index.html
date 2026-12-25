@@ -47,6 +47,21 @@
       overscroll-behavior-y: none;
     }
 
+    /* Безопасное скрытие поля даты для кроссплатформенного вызова календаря */
+    .visually-hidden-date-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      top: 0;
+      right: 0;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -1120,7 +1135,7 @@
           <button class="modal-btn" id="downloadDraftBtn" type="button">Скачать черновик</button>
           <button class="close-back-btn" id="closePreviewBtn" type="button" aria-label="Закрыть">&lt;</button>
 
-          <input type="date" id="datePickerInput" style="display: none;" />
+          <input type="date" id="datePickerInput" class="visually-hidden-date-input" tabindex="-1" aria-hidden="true" />
 
           <div class="filter-dropdown" id="filterDropdown">
             <button class="filter-option" type="button" data-filter="no-visits">
@@ -2319,7 +2334,7 @@
     Array.from(filterDropdown.querySelectorAll(".filter-option")).forEach(opt => {
       opt.addEventListener("click", () => {
         const chosen = opt.dataset.filter;
-        
+
         if (chosen === "date-select") {
           filterDropdown.classList.remove("open");
           if (typeof datePickerInput.showPicker === "function") {
