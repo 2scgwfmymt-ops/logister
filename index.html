@@ -19,10 +19,9 @@
     :root {
       --bg-navy: #022058;
       --island-black: #050505;
+      --surface-light: #222222;
       --active-gold: #8c7026;
       --active-gold-top: #9d7e2e;
-      --project-red: #b5190c;
-      --project-red-glow: rgba(181, 25, 12, 0.45);
       --selected-blue: #1668dc;
       --inventory-amber: #d97706;
       --inventory-amber-top: #f59e0b;
@@ -173,11 +172,12 @@
       }
     }
 
+    /* Баннер проекта — тот же цвет, что у пилюль месяца и Инв/Визит */
     .project-badge {
       width: 104px;
       height: 104px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #cf2315, var(--project-red));
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
       color: #ffffff;
       display: flex;
       align-items: center;
@@ -185,7 +185,7 @@
       text-align: center;
       padding: 12px;
       font-size: 16px;
-      font-weight: 400;
+      font-weight: 700;
       line-height: 1.22;
       margin-bottom: 24px;
       word-break: break-word;
@@ -219,7 +219,6 @@
       position: relative;
     }
 
-    /* Пилюля-селектор месяца: яркий оранжевый без обводки */
     .month-selector-btn {
       display: inline-flex;
       align-items: center;
@@ -318,9 +317,10 @@
       gap: 6px;
     }
 
-    /* Показатели Инв и Визит — без обводки и некликабельные */
+    /* Показатели Инв и Визит — единый цвет с месяцем/годом */
     .mode-pill-badge {
       border: none;
+      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
@@ -332,14 +332,6 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .mode-pill-badge.badge-inv {
-      background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
-    }
-
-    .mode-pill-badge.badge-visit {
-      background: var(--selected-blue);
     }
 
     .weekdays-row {
@@ -436,7 +428,6 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
     }
 
-    /* Показатель интервала — синий цвет как у «Визит» */
     .interval-notice {
       margin-top: 12px;
       padding: 8px 12px;
@@ -516,7 +507,7 @@
     }
 
     .close-back-btn {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--surface-light);
       color: #ffffff;
       border: none;
       border-radius: 999px;
@@ -601,15 +592,16 @@
       transform: translateY(calc(-50% - 5px));
       width: 16px;
       height: 16px;
-      stroke: rgba(255, 255, 255, 0.45);
+      stroke: rgba(255, 255, 255, 0.55);
       stroke-width: 2;
       fill: none;
       pointer-events: none;
     }
 
+    /* Строка поиска — тот же более светлый цвет, что у зоны статистики */
     .popover-search {
       width: 100%;
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--surface-light);
       border: none;
       border-radius: 999px;
       padding: 10px 16px 10px 42px;
@@ -741,9 +733,10 @@
       position: relative;
     }
 
+    /* Кнопки Фильтр и Скачать черновик — единый золотой цвет */
     .modal-btn {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
+      color: #f8fafc;
       border: none;
       border-radius: 999px;
       padding: 8px 16px;
@@ -751,15 +744,6 @@
       cursor: pointer;
       touch-action: manipulation;
       white-space: nowrap;
-    }
-
-    .modal-btn.primary {
-      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
-    }
-
-    .modal-btn.filter-active {
-      background: linear-gradient(180deg, var(--active-gold-top) 0%, var(--active-gold) 100%);
-      color: #f8fafc;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -773,7 +757,7 @@
       top: calc(100% + 10px);
       right: 0;
       width: 300px;
-      background: #0d0d0d;
+      background: #141414;
       border-radius: 18px;
       overflow: hidden;
       display: none;
@@ -818,14 +802,15 @@
       border-bottom-color: transparent;
     }
 
+    /* Зона статистики — чуть более светлая */
     .modal-stats {
       padding: 12px 24px;
-      background: #0d0d0d;
+      background: var(--surface-light);
       display: flex;
       flex-wrap: wrap;
       gap: 20px;
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(255, 255, 255, 0.9);
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       z-index: 3;
     }
@@ -996,7 +981,7 @@
         <div class="modal-title" id="previewModalTitle">Прогресс заполнения АП</div>
         <div class="modal-actions">
           <button class="modal-btn" id="filterBtn" type="button">Фильтр</button>
-          <button class="modal-btn primary" id="downloadDraftBtn" type="button">Скачать черновик</button>
+          <button class="modal-btn" id="downloadDraftBtn" type="button">Скачать черновик</button>
           <button class="close-back-btn" id="closePreviewBtn" type="button" aria-label="Закрыть">&lt;</button>
 
           <div class="filter-dropdown" id="filterDropdown">
@@ -1729,13 +1714,13 @@
 
         if (hasInvCapability) {
           const invBadge = document.createElement("span");
-          invBadge.className = "mode-pill-badge badge-inv";
+          invBadge.className = "mode-pill-badge";
           limitsGroup.appendChild(invBadge);
           uiRefs.invBadge = invBadge;
         }
 
         const visitBadge = document.createElement("span");
-        visitBadge.className = "mode-pill-badge badge-visit";
+        visitBadge.className = "mode-pill-badge";
         limitsGroup.appendChild(visitBadge);
         uiRefs.visitBadge = visitBadge;
 
@@ -2084,7 +2069,6 @@
         });
       }
 
-      filterBtn.classList.toggle("filter-active", Boolean(state.previewFilter));
       Array.from(filterDropdown.querySelectorAll(".filter-option")).forEach(opt => {
         opt.classList.toggle("active", opt.dataset.filter === state.previewFilter);
       });
