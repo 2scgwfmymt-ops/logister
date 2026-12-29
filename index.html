@@ -416,14 +416,14 @@
       gap: 6px;
     }
 
-    /* Тумблеры «Инв» и «Визит» — тот же дизайн пилюль, но интерактивные */
+    /* Тумблеры «Инв» и «Визит» — обводка через box-shadow без полосок под прозрачным border */
     .mode-pill-badge {
-      border: 2px solid transparent;
+      border: none;
       background: linear-gradient(180deg, var(--inventory-amber-top) 0%, var(--inventory-amber) 100%);
       color: #ffffff;
       font-size: var(--fs-sm);
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 6px 10px;
       border-radius: 999px;
       white-space: nowrap;
       user-select: none;
@@ -432,7 +432,7 @@
       justify-content: center;
       cursor: pointer;
       touch-action: manipulation;
-      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -446,7 +446,7 @@
     }
 
     .mode-pill-badge.active {
-      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #ffffff;
       opacity: 1;
     }
 
@@ -1229,6 +1229,7 @@
     ];
 
     const OFFLINE_STORAGE_KEY = "logister_offline_ready_v1";
+    const UNKNOWN_TEXT = "неизвестно";
 
     const state = {
       originalBuffer: null,
@@ -1725,31 +1726,40 @@
         const row = matrix[r];
         if (!row) continue;
 
-        const emp = cols.employee !== -1 && row[cols.employee] ? String(row[cols.employee]).trim() : "";
         const addr = cols.address !== -1 && row[cols.address] ? String(row[cols.address]).trim() : "";
+        if (!addr) continue;
+
+        const emp = cols.employee !== -1 && row[cols.employee] && String(row[cols.employee]).trim()
+          ? String(row[cols.employee]).trim()
+          : UNKNOWN_TEXT;
         const storeId = cols.id !== -1 && row[cols.id] ? String(row[cols.id]).trim() : addr;
-        if (!emp || !addr) continue;
 
         empSet.add(emp);
         const net = cols.net !== -1 && row[cols.net] ? String(row[cols.net]).trim() : "";
-        const project = cols.project !== -1 && row[cols.project] ? String(row[cols.project]).trim() : "Основной проект";
+        const project = cols.project !== -1 && row[cols.project] && String(row[cols.project]).trim()
+          ? String(row[cols.project]).trim()
+          : UNKNOWN_TEXT;
 
         let limit = 0;
-        if (cols.planMonth !== -1 && row[cols.planMonth] !== null) {
+        if (cols.planMonth !== -1 && row[cols.planMonth] !== null && row[cols.planMonth] !== "") {
           const parsed = parseFloat(row[cols.planMonth]);
           if (!isNaN(parsed)) limit = Math.round(parsed);
-        } else if (cols.planWeek !== -1 && row[cols.planWeek] !== null) {
+        } else if (cols.planWeek !== -1 && row[cols.planWeek] !== null && row[cols.planWeek] !== "") {
           const parsedW = parseFloat(row[cols.planWeek]);
           if (!isNaN(parsedW)) limit = Math.round(parsedW * 4.4);
         }
 
-        let invLimit = 0;
-        if (cols.invPlan !== -1 && row[cols.invPlan] !== null) {
+        let invLimit = UNKNOWN_TEXT;
+        if (cols.invPlan !== -1 && row[cols.invPlan] !== null && row[cols.invPlan] !== "") {
           const parsedInv = parseInt(row[cols.invPlan], 10);
           if (!isNaN(parsedInv)) invLimit = parsedInv;
         }
 
-        const interval = cols.interval !== -1 ? (parseInt(row[cols.interval], 10) || 0) : 0;
+        let interval = UNKNOWN_TEXT;
+        if (cols.interval !== -1 && row[cols.interval] !== null && row[cols.interval] !== "") {
+          const parsedInterval = parseInt(row[cols.interval], 10);
+          if (!isNaN(parsedInterval)) interval = parsedInterval;
+        }
 
         const dayVisits = new Map();
         for (const dInfo of primaryDateCols) {
@@ -1881,14 +1891,22 @@
         }
       });
 
-      if (intervalNotice && record.interval > 0) {
-        const minDiff = checkMinInterval(record.dayVisits);
-        if (minDiff !== null && minDiff < record.interval) {
-          intervalNotice.className = "interval-notice warn";
-          intervalNotice.textContent = `Интервал ${minDiff} дн. (нужно от ${record.interval} дн.)`;
+      if (intervalNotice) {
+        if (typeof record.interval !== "number") {
+          intervalNotice.className = "interval-notice";
+          intervalNotice.textContent = `Интервал: ${UNKNOWN_TEXT}`;
+        } else if (record.interval > 0) {
+          const minDiff = checkMinInterval(record.dayVisits);
+          if (minDiff !== null && minDiff < record.interval) {
+            intervalNotice.className = "interval-notice warn";
+            intervalNotice.textContent = `Интервал ${minDiff} дн. (нужно от ${record.interval} дн.)`;
+          } else {
+            intervalNotice.className = "interval-notice";
+            intervalNotice.textContent = `Интервал: от ${record.interval} дн.`;
+          }
         } else {
           intervalNotice.className = "interval-notice";
-          intervalNotice.textContent = `Интервал: от ${record.interval} дн.`;
+          intervalNotice.textContent = `Интервал: ${record.interval} дн.`;
         }
       }
     }
@@ -1903,7 +1921,6 @@
       const storeProjects = state.records.filter(r => r.storeKey === state.selectedStoreKey);
 
       storeProjects.forEach((record) => {
-        const hasInvCapability = state.schema?.hasInventoryColumn || record.invLimit > 0 || getInventoryCount(record.dayVisits) > 0;
         if (record.editMode !== 1 && record.editMode !== 2) {
           record.editMode = 1;
         }
@@ -1977,18 +1994,16 @@
         const limitsGroup = document.createElement("div");
         limitsGroup.className = "cal-limits-group";
 
-        if (hasInvCapability) {
-          const invBadge = document.createElement("button");
-          invBadge.type = "button";
-          invBadge.className = "mode-pill-badge";
-          invBadge.addEventListener("click", (e) => {
-            e.stopPropagation();
-            record.editMode = 2;
-            updateCardUI(record, uiRefs);
-          });
-          limitsGroup.appendChild(invBadge);
-          uiRefs.invBadge = invBadge;
-        }
+        const invBadge = document.createElement("button");
+        invBadge.type = "button";
+        invBadge.className = "mode-pill-badge";
+        invBadge.addEventListener("click", (e) => {
+          e.stopPropagation();
+          record.editMode = 2;
+          updateCardUI(record, uiRefs);
+        });
+        limitsGroup.appendChild(invBadge);
+        uiRefs.invBadge = invBadge;
 
         const visitBadge = document.createElement("button");
         visitBadge.type = "button";
@@ -2051,12 +2066,10 @@
 
         card.appendChild(daysGrid);
 
-        if (record.interval > 0) {
-          const notice = document.createElement("div");
-          notice.className = "interval-notice";
-          card.appendChild(notice);
-          uiRefs.intervalNotice = notice;
-        }
+        const notice = document.createElement("div");
+        notice.className = "interval-notice";
+        card.appendChild(notice);
+        uiRefs.intervalNotice = notice;
 
         updateCardUI(record, uiRefs);
 
@@ -2494,7 +2507,8 @@
       } else if (state.previewFilter === "plan-mismatch") {
         targetRecords = baseRecords.filter(r => {
           const invFact = getInventoryCount(r.dayVisits);
-          return r.dayVisits.size !== r.limit || invFact !== r.invLimit;
+          const invMismatch = typeof r.invLimit === "number" ? invFact !== r.invLimit : false;
+          return r.dayVisits.size !== r.limit || invMismatch;
         });
       } else if (state.previewFilter === "date-select" && state.selectedDate) {
         const { year, month, day } = state.selectedDate;
@@ -2518,17 +2532,18 @@
 
       const totalPlan = baseRecords.reduce((s, r) => s + r.limit, 0);
       const totalFact = baseRecords.reduce((s, r) => s + r.dayVisits.size, 0);
-      const totalInvPlan = baseRecords.reduce((s, r) => s + r.invLimit, 0);
+      const knownInvPlans = baseRecords.filter(r => typeof r.invLimit === "number");
+      const totalInvPlan = knownInvPlans.reduce((s, r) => s + r.invLimit, 0);
       const totalInvFact = baseRecords.reduce((s, r) => s + getInventoryCount(r.dayVisits), 0);
       const filledRows = baseRecords.filter(r => r.dayVisits.size > 0).length;
+
+      const invPlanLabel = knownInvPlans.length > 0 ? totalInvPlan : UNKNOWN_TEXT;
 
       let statsHtml = `
         <span>Заполнено позиций: <strong>${filledRows} из ${baseRecords.length}</strong></span>
         <span>Назначено визитов: <strong>${totalFact} из ${totalPlan}</strong></span>
+        <span>Инвентаризации: <strong>${totalInvFact} из ${invPlanLabel}</strong></span>
       `;
-      if (state.schema?.hasInventoryColumn || totalInvPlan > 0 || totalInvFact > 0) {
-        statsHtml += `<span>Инвентаризации: <strong>${totalInvFact} из ${totalInvPlan}</strong></span>`;
-      }
       if (state.previewFilter) {
         statsHtml += `<span>Показано по фильтру: <strong>${targetRecords.length}</strong></span>`;
       }
@@ -2557,7 +2572,7 @@
           <td>${rec.employee}</td>
           <td><strong>${rec.net}</strong><br><span style="color: rgba(255,255,255,0.65);">${rec.address}</span></td>
           <td>${rec.project}</td>
-          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}${rec.invLimit > 0 ? `<br><span style="color:#fcd34d;font-size:12px;">Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}</span>` : ""}</td>
+          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}<br><span style="color:#fcd34d;font-size:12px;">Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}</span></td>
           <td>${chipsHtml}</td>
         `;
         previewTableBody.appendChild(tr);
