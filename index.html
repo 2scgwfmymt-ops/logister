@@ -1825,15 +1825,28 @@
       btnStore.classList.toggle("active-pill", Boolean(state.selectedStoreKey));
     }
 
-    function checkMinInterval(dayVisitsMap) {
+    function checkIntervalViolation(dayVisitsMap, requiredInterval) {
       const sorted = Array.from(dayVisitsMap.keys()).sort((a, b) => a - b);
       if (sorted.length < 2) return null;
-      let minDiff = Infinity;
+
+      let minNextAllowed = null;
+      let worstActualGap = Infinity;
+
       for (let i = 1; i < sorted.length; i++) {
-        const diff = sorted[i] - sorted[i - 1];
-        if (diff < minDiff) minDiff = diff;
+        const prevDay = sorted[i - 1];
+        const nextDay = sorted[i];
+        const minAllowedDay = prevDay + requiredInterval + 1;
+
+        if (nextDay < minAllowedDay) {
+          const actualGap = nextDay - prevDay - 1;
+          if (actualGap < worstActualGap) {
+            worstActualGap = actualGap;
+            minNextAllowed = minAllowedDay;
+          }
+        }
       }
-      return minDiff;
+
+      return minNextAllowed !== null ? { actualGap: worstActualGap, minNextAllowed } : null;
     }
 
     function getInventoryCount(dayVisitsMap) {
@@ -1887,10 +1900,10 @@
           intervalNotice.className = "interval-notice";
           intervalNotice.textContent = `Интервал: ${UNKNOWN_TEXT}`;
         } else if (record.interval > 0) {
-          const minDiff = checkMinInterval(record.dayVisits);
-          if (minDiff !== null && minDiff < record.interval) {
+          const violation = checkIntervalViolation(record.dayVisits, record.interval);
+          if (violation) {
             intervalNotice.className = "interval-notice warn";
-            intervalNotice.textContent = `Интервал ${minDiff} дн. (нужно от ${record.interval} дн.)`;
+            intervalNotice.textContent = `Интервал ${violation.actualGap} дн. (нужно от ${record.interval} дн.)`;
           } else {
             intervalNotice.className = "interval-notice";
             intervalNotice.textContent = `Интервал: от ${record.interval} дн.`;
