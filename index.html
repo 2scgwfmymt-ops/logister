@@ -1864,16 +1864,20 @@
       const currentMode = record.editMode || 1;
 
       if (invBadge) {
-        const invCount = getInventoryCount(record.dayVisits);
-        invBadge.textContent = record.invLimit === UNKNOWN_TEXT
-          ? UNKNOWN_TEXT
-          : `Инв: ${invCount}/${record.invLimit}`;
-        invBadge.classList.toggle("active", currentMode === 2);
+        if (record.invLimit === UNKNOWN_TEXT) {
+          invBadge.style.display = "none";
+          if (currentMode === 2) record.editMode = 1;
+        } else {
+          invBadge.style.display = "inline-flex";
+          const invCount = getInventoryCount(record.dayVisits);
+          invBadge.textContent = `Инв: ${invCount}/${record.invLimit}`;
+          invBadge.classList.toggle("active", currentMode === 2);
+        }
       }
 
       if (visitBadge) {
         visitBadge.textContent = `Визит ${record.dayVisits.size}/${record.limit}`;
-        visitBadge.classList.toggle("active", currentMode === 1);
+        visitBadge.classList.toggle("active", record.editMode === 1);
       }
 
       dayButtons.forEach(({ btn, day, isWeekend }) => {
@@ -1939,7 +1943,7 @@
 
         const badge = document.createElement("div");
         badge.className = "project-badge";
-        badge.textContent = record.project;
+        badge.textContent = record.project === UNKNOWN_TEXT ? "" : record.project;
         col.appendChild(badge);
 
         const shell = document.createElement("div");
@@ -2569,16 +2573,16 @@
             }).join("")}</div>`
           : `<span style="color: rgba(255,255,255,0.35);">—</span>`;
 
-        const invText = rec.invLimit === UNKNOWN_TEXT
-          ? UNKNOWN_TEXT
-          : `Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}`;
+        const invHtml = rec.invLimit === UNKNOWN_TEXT
+          ? ""
+          : `<br><span style="color:#fcd34d;font-size:12px;">Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>${rec.employee}</td>
           <td><strong>${rec.net}</strong><br><span style="color: rgba(255,255,255,0.65);">${rec.address}</span></td>
           <td>${rec.project}</td>
-          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}<br><span style="color:#fcd34d;font-size:12px;">${invText}</span></td>
+          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}${invHtml}</td>
           <td>${chipsHtml}</td>
         `;
         previewTableBody.appendChild(tr);
