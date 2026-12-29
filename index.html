@@ -1175,7 +1175,7 @@
     </div>
   </div>
 
-  <!-- Кастомный календарь фильтра "Выбор даты" (полностью повторяет дизайн основного календаря) -->
+  <!-- Кастомный календарь фильтра "Выбор даты" (единый дизайн Logister) -->
   <div class="filter-date-backdrop" id="filterDateBackdrop">
     <div class="filter-date-modal" id="filterDateModal">
       <div class="calendar-card" id="filterCalendarCard"></div>
@@ -1302,14 +1302,11 @@
       offlineToggle.classList.add("is-loading");
       setOfflineStatusText("Данные для оффлайн режима загружаются");
 
-      // Принудительное обновление / загрузка данных оффлайн-режима
-      // (если кэш уже был, состояние сохранится и после завершения снова покажется второй образ)
       setTimeout(() => {
         finishOfflineAnimation();
       }, 3500);
     }
 
-    // Проверка при старте страницы: если пользователь уже загружал оффлайн-режим ранее
     try {
       if (localStorage.getItem(OFFLINE_STORAGE_KEY) === "1") {
         applyOfflineReadyImmediate();
@@ -1317,7 +1314,6 @@
     } catch (e) {}
 
     offlineToggle.addEventListener("click", () => {
-      // Работает как для первичной загрузки (1-й образ), так и для принудительного обновления (2-й образ)
       startOfflineLoadOrUpdate();
     });
 
