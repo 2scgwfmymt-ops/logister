@@ -2573,14 +2573,14 @@
 
         const invHtml = rec.invLimit === UNKNOWN_TEXT
           ? ""
-          : `<br><span style="color:#fcd34d;font-size:12px;">Инв: ${getInventoryCount(rec.dayVisits)}/${rec.invLimit}</span>`;
+          : `<br><span style="color:#fcd34d;font-size:12px;">Инв: ${rec.invLimit}/${getInventoryCount(rec.dayVisits)}</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>${rec.employee}</td>
           <td><strong>${rec.net}</strong><br><span style="color: rgba(255,255,255,0.65);">${rec.address}</span></td>
           <td>${rec.project}</td>
-          <td><strong>${rec.dayVisits.size}</strong> / ${rec.limit}${invHtml}</td>
+          <td>${rec.limit} / <strong>${rec.dayVisits.size}</strong>${invHtml}</td>
           <td>${chipsHtml}</td>
         `;
         previewTableBody.appendChild(tr);
