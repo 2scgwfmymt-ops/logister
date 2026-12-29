@@ -1105,14 +1105,12 @@
 
     <div class="offline-widget">
       <button class="offline-toggle" id="offlineToggle" type="button" aria-label="Загрузить оффлайн режим">
-        <!-- Образ 1: фиолетовая стрелка вниз -->
         <span class="offline-icon offline-icon--download">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 4V19M12 19L7.5 14.5M12 19L16.5 14.5" stroke="#7c1fa2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
 
-        <!-- Образ 2: белый документ с тремя строками -->
         <span class="offline-icon offline-icon--ready">
           <svg width="22" height="26" viewBox="0 0 22 26" fill="none" aria-hidden="true">
             <rect x="2" y="1.5" width="18" height="23" rx="4" fill="#ffffff"/>
@@ -1197,7 +1195,6 @@
     </div>
   </div>
 
-  <!-- Кастомный календарь фильтра "Выбор даты" (единый дизайн Logister) -->
   <div class="filter-date-backdrop" id="filterDateBackdrop">
     <div class="filter-date-modal" id="filterDateModal">
       <div class="calendar-card" id="filterCalendarCard"></div>
@@ -1245,7 +1242,7 @@
       selectedStoreKey: null,
       activePopover: null,
       previewFilter: null,
-      selectedDate: null // { year, month, day }
+      selectedDate: null
     };
 
     const startScreen = document.getElementById("startScreen");
@@ -1283,11 +1280,10 @@
 
     const toastEl = document.getElementById("toast");
 
-    /* === Оффлайн-режим с запоминанием состояния и принудительным обновлением === */
     const offlineToggle = document.getElementById("offlineToggle");
     const offlineStatus = document.getElementById("offlineStatus");
 
-    let offlineState = "idle"; // "idle" | "loading" | "ready"
+    let offlineState = "idle";
 
     function setOfflineStatusText(text) {
       offlineStatus.textContent = text;
@@ -1661,15 +1657,6 @@
 
       const firstDataRow = Math.max(headerRowIdx, dateRowIdx) + 1;
       let zeroFillBlocks = [];
-      let intervalMode = "inclusive";
-
-      if (cols.intervalCheck !== -1) {
-        const checkRef = XLSX.utils.encode_cell({ r: firstDataRow, c: cols.intervalCheck });
-        const fText = ws[checkRef]?.f || "";
-        if (fText.includes("-1)<") || fText.includes("- 1) <")) {
-          intervalMode = "exclusive";
-        }
-      }
 
       allBlocks.forEach((blk, bIdx) => {
         if (bIdx > 0 && blk.length === primaryDateCols.length) {
@@ -1692,7 +1679,6 @@
         primaryDateCols,
         zeroFillBlocks,
         hasInventoryColumn: cols.invPlan !== -1,
-        intervalMode,
         year: baseYear,
         month: baseMonth
       };
@@ -1781,7 +1767,7 @@
           invLimit,
           interval,
           dayVisits,
-          editMode: 1 // 1 = обычный визит, 2 = инвентаризация
+          editMode: 1
         });
       }
 
@@ -1842,10 +1828,9 @@
     function checkMinInterval(dayVisitsMap) {
       const sorted = Array.from(dayVisitsMap.keys()).sort((a, b) => a - b);
       if (sorted.length < 2) return null;
-      const isExclusive = state.schema?.intervalMode === "exclusive";
       let minDiff = Infinity;
       for (let i = 1; i < sorted.length; i++) {
-        const diff = isExclusive ? (sorted[i] - sorted[i - 1] - 1) : (sorted[i] - sorted[i - 1]);
+        const diff = sorted[i] - sorted[i - 1];
         if (diff < minDiff) minDiff = diff;
       }
       return minDiff;
